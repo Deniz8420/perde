@@ -24,7 +24,7 @@ export function hesapla(a, etkinlikler, simdi) {
     const metin = kel.length ? norm(e.ad + ' ' + e.mekan + ' ' + (e.kurum || '') + ' ' + (e.aciklama || '')) : '';
     const kk = !tk && kel.some(k => metin.includes(k));
     if (!tk && !kk) continue;
-    const v = { d: e.durum, f: enUcuz(e), ...(e.canli ? { k: 1 } : {}) }, o = gor[e.id];
+    const v = { d: e.durum, f: enUcuz(e) }, o = gor[e.id];
     const ek = (baslik, m) => b.push({ baslik, metin: m || e.ad + ', ' + nerede(e), id: e.id });
     const bir = (k, f) => { if (!hat[k]) { hat[k] = t.gun; f(); } };
     // saatli hatırlatmalar gece kuralından bağımsız değil: satış ve oyunlar gündüz
@@ -42,7 +42,7 @@ export function hesapla(a, etkinlikler, simdi) {
     else if (o.d === 'yakinda' && v.d === 'satista') ek('Satış açıldı: ' + e.ad, nerede(e) + (v.f != null ? '. ' + tl(v.f) + ' ve üzeri' : ''));
     else if (o.d !== 'tukendi' && v.d === 'tukendi') ek('Biletler tükendi: ' + e.ad, nerede(e));
     else if (o.d === 'tukendi' && v.d === 'satista') ek('Yeniden yer açıldı: ' + e.ad, nerede(e));
-    else if (tk && o.k === v.k && o.f && v.f && v.f < o.f * .97) ek('Fiyat düştü: ' + e.ad, `${tl(o.f)} yerine ${tl(v.f)}. ${nerede(e)}`);
+    else if (tk && o.f && v.f && v.f < o.f * .97) ek('Fiyat düştü: ' + e.ad, `${tl(o.f)} yerine ${tl(v.f)}. ${nerede(e)}`);
   }
   const eski = istanbul(simdi - 40 * 864e5).gun;
   for (const k of Object.keys(hat)) if (hat[k] < eski) delete hat[k];
@@ -54,7 +54,7 @@ export function hesapla(a, etkinlikler, simdi) {
 /* Canlı bakış sonuçlarını listeye işler; 26 saatten eski olanı sayma. */
 export const isle = (l, canli, simdi) => l.map(e => {
   const c = canli[e.id]; if (!c?.d || simdi - c.ts > 26 * 36e5) return e;
-  return { ...e, canli: true, durum: c.d, ...(c.satis ? { satisTarihi: c.satis, aciklama: '' } : {}), ...(c.f ? { satis: [{ fiyat: c.f }] } : {}) };
+  return { ...e, durum: c.d, ...(c.satis ? { satisTarihi: c.satis, aciklama: '' } : {}) };
 });
 /* Takip edilenlerden bu turda bakılacaklar: satış saati gelenler her tur, diğerleri saatte bir. */
 export function sira(aboneler, l, canli, simdi, kac = 10) {

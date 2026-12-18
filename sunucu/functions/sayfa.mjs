@@ -1,4 +1,4 @@
-// Bilet sayfasının metninden gösterim gösterim yer durumunu okur. Ağ yok, tek başına test edilir.
+// Bilet sayfasının metninden gösterim gösterim yalnız yer durumunu okur (fiyat alınmaz). Ağ yok, tek başına test edilir.
 const AYLAR = ['ocak', 'şubat', 'mart', 'nisan', 'mayıs', 'haziran', 'temmuz', 'ağustos', 'eylül', 'ekim', 'kasım', 'aralık'];
 const KISA = ['oca', 'şub', 'mar', 'nis', 'may', 'haz', 'tem', 'ağu', 'eyl', 'eki', 'kas', 'ara'];
 const kck = s => s.toLocaleLowerCase('tr').replace(/i̇/g, 'i');
@@ -6,7 +6,6 @@ const VARLIK = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ', rs
 export const coz = s => s.replace(/&#x([0-9a-f]+);/gi, (_, h) => String.fromCodePoint(parseInt(h, 16))).replace(/&#(\d+);/g, (_, n) => String.fromCodePoint(+n)).replace(/&([a-z]+);/gi, (m, n) => VARLIK[n] ?? m);
 export const satirlar = html => coz(html.replace(/<!--[\s\S]*?-->/g, '').replace(/<(script|style|svg|noscript|template)\b[\s\S]*?<\/\1>/gi, ' ').replace(/<[^>]+>/g, '\n')).split('\n').map(x => x.replace(/\s+/g, ' ').trim()).filter(Boolean);
 const iki = n => String(n).padStart(2, '0');
-const para = s => { const m = s.match(/(\d{1,3}(?:\.\d{3})+|\d+)(?:,\d+)?\s*(?:₺|TL)/i); return m ? +m[1].replace(/\./g, '') : null; };
 // yıl yazmayan tarihlerde bugünden sonraki ilk uygun yıl
 const tamTarih = (ay, gun, bugun) => { const y = +bugun.slice(0, 4), t = `${y}-${iki(ay + 1)}-${iki(gun)}`; return t >= bugun ? t : `${y + 1}-${iki(ay + 1)}-${iki(gun)}`; };
 /* Gösterimin satırlarında ilk görülen kesin ifade geçerlidir; sayfanın başka yerindeki düğmeler karışmasın. */
@@ -35,8 +34,7 @@ function biletinial(l, bugun) {
   bas.forEach(([i, t], n) => {
     if (!t) return;
     const d = l.slice(i, bas[n + 1]?.[0] ?? i + 40), m = kck(d.join(' ')), s = d.find(x => /^\d\d:\d\d$/.test(x));
-    const f = d.findIndex(x => kck(x) === 'başlangıç fiyatı'), son = m.match(/son (\d+) bilet/);
-    r.push({ t, s: s || null, ...durum(d, bugun), kalan: son ? +son[1] : null, f: f >= 0 ? para(d.slice(f + 1, f + 4).join(' ') + ' ₺') : null, yer: m });
+    r.push({ t, s: s || null, ...durum(d, bugun), yer: m });
   });
   return r;
 }
@@ -48,8 +46,8 @@ function tarihSatirli(l, bugun) {
   m.forEach((x, n) => {
     const ay = AYLAR.indexOf(kck(x[2])); if (ay < 0) return;
     const d = tum.slice(x.index, m[n + 1]?.index ?? x.index + 400);
-    const s = kck(d), son = s.match(/son (\d+) bilet/);
-    r.push({ t: x[3] ? `${x[3]}-${iki(ay + 1)}-${iki(x[1])}` : tamTarih(ay, +x[1], bugun), s: x[4], ...durum(d.split('\n'), bugun), kalan: son ? +son[1] : null, f: para(d), yer: s });
+    const s = kck(d);
+    r.push({ t: x[3] ? `${x[3]}-${iki(ay + 1)}-${iki(x[1])}` : tamTarih(ay, +x[1], bugun), s: x[4], ...durum(d.split('\n'), bugun), yer: s });
   });
   return r;
 }
@@ -61,9 +59,9 @@ function jsonld(html) {
     if (Array.isArray(o)) return o.forEach(gez);
     if (!o || typeof o !== 'object') return;
     if (/Event$/.test([].concat(o['@type'] || []).join(' ')) && /^20\d\d-\d\d-\d\d/.test(o.startDate || '')) {
-      const t = [].concat(o.offers || []), a = t.map(x => String(x.availability || '')).filter(Boolean), f = t.map(x => +(x.lowPrice ?? x.price)).filter(x => x > 0);
+      const t = [].concat(o.offers || []), a = t.map(x => String(x.availability || '')).filter(Boolean);
       const z = /T.*(Z|[+-]\d\d:?\d\d)$/.test(o.startDate) ? new Date(Date.parse(o.startDate) + 3 * 36e5).toISOString() : o.startDate;
-      if (a.length) r.push({ t: z.slice(0, 10), s: /T(\d\d:\d\d)/.exec(z)?.[1]?.replace(/^00:00$/, '') || null, d: a.every(x => /SoldOut|OutOfStock/.test(x)) ? 'tukendi' : a.some(x => /InStock|LimitedAvailability/.test(x)) ? 'var' : null, kalan: null, f: f.length ? Math.min(...f) : null, yer: kck(JSON.stringify(o.location || '')) });
+      if (a.length) r.push({ t: z.slice(0, 10), s: /T(\d\d:\d\d)/.exec(z)?.[1]?.replace(/^00:00$/, '') || null, d: a.every(x => /SoldOut|OutOfStock/.test(x)) ? 'tukendi' : a.some(x => /InStock|LimitedAvailability/.test(x)) ? 'var' : null, yer: kck(JSON.stringify(o.location || '')) });
     }
     Object.values(o).forEach(gez);
   };
@@ -93,8 +91,9 @@ export function esle(e, g, h) {
   const s = new Map();
   for (const x of l) {
     const o = s.get(x.s);
-    if (!o) s.set(x.s, { s: x.s, d: x.d, kalan: x.kalan, f: x.f, ...(x.satis ? { satis: x.satis } : {}) });
-    else { if (x.d === 'var' && o.d !== 'var') Object.assign(o, { d: 'var', kalan: x.kalan, f: x.f }); else if (x.d === 'var') { o.kalan = null; o.f = Math.min(o.f ?? 1e9, x.f ?? 1e9); if (o.f === 1e9) o.f = null; } else if (!x.d && o.d === 'tukendi') o.d = null; }
+    if (!o) s.set(x.s, { s: x.s, d: x.d, ...(x.satis ? { satis: x.satis } : {}) });
+    else if (x.d === 'var') o.d = 'var';
+    else if (!x.d && o.d === 'tukendi') o.d = null;
   }
   const z = [...s.values()].sort((a, b) => String(a.s).localeCompare(b.s));
   const var_ = z.some(x => x.d === 'var');

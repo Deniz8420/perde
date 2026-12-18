@@ -14,7 +14,7 @@ export default async () => {
     const alinan = new Map();
     await Promise.all(sira(aboneler, ham, canli, simdi).map(async e => {
       const r = await bak(e, alinan).catch(() => null);
-      canli[e.id] = r ? { d: r.durum, f: r.fiyat, ts: simdi, den: simdi, ...(r.satis ? { satis: r.satis } : {}) } : { ...canli[e.id], den: simdi };
+      canli[e.id] = r ? { d: r.durum, ts: simdi, den: simdi, ...(r.satis ? { satis: r.satis } : {}) } : { ...canli[e.id], den: simdi };
     }));
     const var_ = new Set(ham.map(e => e.id)); for (const k of Object.keys(canli)) if (!var_.has(k)) delete canli[k];
     await d.setJSON('canli', canli);

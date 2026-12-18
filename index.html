@@ -77,16 +77,15 @@ window.perdeCanli=(()=>{
   let o=bek.get(e.id);if(!o||Date.now()-o.z>12e4){o={z:Date.now(),s:fetch(S+'/api/canli?id='+encodeURIComponent(e.id),{signal:AbortSignal.timeout(14000)}).then(r=>r.json()).then(j=>j.sonuc).catch(()=>null)};bek.set(e.id,o)}
   const c=await o.s;if(!c)bek.delete(e.id);if(!y.yeni()||$('canli')!==k)return;
   if(!c){k.hidden=true;return}
-  const m=new Map();for(const x of c.siteler)for(const s of x.seans){const v=m.get(s.s)||{s:s.s,d:s.d,n:null};if(s.d==='var'){v.d='var';if(s.kalan)v.n=Math.max(v.n||0,s.kalan)}else if(v.d!=='var'&&s.d)v.d=s.d;m.set(s.s,v)}
+  const m=new Map();for(const x of c.siteler)for(const s of x.seans){const v=m.get(s.s)||{s:s.s,d:s.d};if(s.d==='var')v.d='var';else if(v.d!=='var'&&s.d)v.d=s.d;m.set(s.s,v)}
   const l=[...m.values()],dk=new Date(c.ts).toLocaleTimeString('tr-TR',{hour:'2-digit',minute:'2-digit'}).replace(':','.'),tek=l.length===1?l[0]:null,sat=[...new Set(c.siteler.filter(x=>x.durum===c.durum).map(x=>x.site))].join(' ve ');
-  const bas=c.durum==='satista'?(tek?.n&&tek.n<=10?`Şu an son ${tek.n} bilet`:'Şu an yer var'):c.durum==='tukendi'?'Şu an tükenmiş':c.satis?`Satış ${y.uzun(c.satis.slice(0,10))}, ${y.st2(c.satis.slice(11,16))}’da açılıyor`:'Satış henüz açılmadı';
-  k.innerHTML=`<b>${bas}</b>${l.length>1?`<ul>${l.map(x=>`<li class="${x.d==='var'?'':'t'}">${x.s?y.st2(x.s):'Gösterim'} ${x.d==='var'?(x.n&&x.n<=10?'son '+x.n+' bilet':'yer var'):x.d==='tukendi'?'tükendi':'satışta değil'}</li>`).join('')}</ul>`:''}<small>${y.esc(sat)}, ${dk}</small>`;
+  const bas=c.durum==='satista'?'Şu an yer var':c.durum==='tukendi'?'Şu an tükenmiş':c.satis?`Satış ${y.uzun(c.satis.slice(0,10))}, ${y.st2(c.satis.slice(11,16))}’da açılıyor`:'Satış henüz açılmadı';
+  k.innerHTML=`<b>${bas}</b>${l.length>1?`<ul>${l.map(x=>`<li class="${x.d==='var'?'':'t'}">${x.s?y.st2(x.s):'Gösterim'} ${x.d==='var'?'yer var':x.d==='tukendi'?'tükendi':'satışta değil'}</li>`).join('')}</ul>`:''}<small>${y.esc(sat)}, ${dk}</small>`;
   $('canliN')?.remove();$('canliT')?.remove();
   /* listedeki kaydı da düzelt */
   let dg=false;const yaz=(a,v)=>{if(JSON.stringify(e[a])!==JSON.stringify(v)){if(v===undefined)delete e[a];else e[a]=v;dg=true}};
   yaz('durum',c.durum);if(!e.saat&&tek?.s)yaz('saat',tek.s);if(c.satis)yaz('satisTarihi',c.satis);
   if(e.seans)yaz('seans',e.seans.map(s=>{const v=m.get(s.s);if(!v)return s;const z={...s};if(v.d==='tukendi')z.t=true;else delete z.t;return z}));
-  yaz('satis',(e.satis||[]).map(s=>{const x=!s.via&&c.siteler.find(x=>x.site===s.site),f=x?x.seans.filter(v=>v.d==='var'&&v.f).map(v=>v.f):[];return f.length?{...s,fiyat:Math.min(...f)}:s}));
   if(dg){y.ciz();const d=$('dlg'),t=d.scrollTop;y.ac(e.id);d.scrollTop=t}}})();
 </script>
 </head>

@@ -51,9 +51,9 @@ const sp = (...x) => x.map(y => `<span>${y}</span>`).join('');
 test('biletinial sayfası', () => {
   const h = '<h1>Kelimeler tükendi</h1>' + sp('Biletini al', 'Bilet ve Seanslar', 'Aralık 2026', '2 seans', 'ARA', '29', 'Son 4 Bilet', 'İstanbul Avrupa', 'Salı', '&#xB7;', '18:00', 'Sahne', 'Başlangıç Fiyatı', '1.120,01', '₺', 'BİLETİNİ AL', 'ARA', '29', 'Ankara', 'Salı', '·', '18:00', 'Sahne', 'TÜKENDİ', 'ARA', '30', 'İstanbul Anadolu', '·', '20:00', 'TÜKENDİ', 'Ocak 2027', 'OCA', '2', 'İstanbul Avrupa', '·', '18:00', 'Sahne', "20 Aralık Pazar 10:10'da satışa açılacak", 'Yakında', 'Etkinlik Giriş Kodu', 'BİLETİNİ AL');
   const g = SITELER['biletinial.com'](h, '2026-12-18'), b = (t, o) => esle(e({ tarih: t, saat: undefined, ...o }), g, 'biletinial.com');
-  assert.deepEqual(b('2026-12-29'), { durum: 'satista', seans: [{ s: '18:00', d: 'var', kalan: 4, f: 1120 }] });
+  assert.deepEqual(b('2026-12-29'), { durum: 'satista', seans: [{ s: '18:00', d: 'var' }] });
   assert.equal(b('2026-12-30').durum, 'tukendi');
-  assert.deepEqual(b('2027-01-02'), { durum: 'yakinda', seans: [{ s: '18:00', d: 'yakinda', kalan: null, f: null, satis: '2026-12-20T10:10' }] });
+  assert.deepEqual(b('2027-01-02'), { durum: 'yakinda', seans: [{ s: '18:00', d: 'yakinda', satis: '2026-12-20T10:10' }] });
   assert.equal(b('2026-12-29', { sehir: 'Yalova' }), null); assert.equal(b('2026-12-28'), null); assert.equal(b('2026-12-29', { saat: '21:00' }), null);
 });
 test('şehir tiyatroları ve yapılandırılmış veri', () => {
