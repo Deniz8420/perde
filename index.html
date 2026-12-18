@@ -68,6 +68,26 @@ window.perdeBildirim=(()=>{
   kutu.onclick=e=>{const x=e.target.dataset?.b;if(x==='ac')ac();else if(x==='dene')dene();else if(x==='kapat')kapat()}}
  bas();
  return{kart:x=>{kutu=x;ciz()},esitle}})();
+/* açılan etkinliğin bilet sayfasına o an bak */
+window.perdeCanli=(()=>{
+ const S="https://perde-6jcg.netlify.app";if(!S)return null;const bek=new Map(),ok=/^https:\/\/(www\.)?(biletinial\.com|sehirtiyatrolari\.ibb\.istanbul|iticket\.com\.tr|bugece\.co|biletevo\.com)\//;
+ return async(e,y)=>{
+  if(e.tur==='sinema'||e.tur==='sergi'||e.bitis||!(e.satis||[]).some(s=>!s.via&&ok.test(s.url)))return;
+  const $=i=>document.getElementById(i),k=$('canli');if(!k)return;k.hidden=false;k.innerHTML='<span>Bilet sayfasına şu an bakılıyor</span>';
+  let o=bek.get(e.id);if(!o||Date.now()-o.z>12e4){o={z:Date.now(),s:fetch(S+'/api/canli?id='+encodeURIComponent(e.id),{signal:AbortSignal.timeout(14000)}).then(r=>r.json()).then(j=>j.sonuc).catch(()=>null)};bek.set(e.id,o)}
+  const c=await o.s;if(!c)bek.delete(e.id);if(!y.yeni()||$('canli')!==k)return;
+  if(!c){k.hidden=true;return}
+  const m=new Map();for(const x of c.siteler)for(const s of x.seans){const v=m.get(s.s)||{s:s.s,d:s.d,n:null};if(s.d==='var'){v.d='var';if(s.kalan)v.n=Math.max(v.n||0,s.kalan)}else if(v.d!=='var'&&s.d)v.d=s.d;m.set(s.s,v)}
+  const l=[...m.values()],dk=new Date(c.ts).toLocaleTimeString('tr-TR',{hour:'2-digit',minute:'2-digit'}).replace(':','.'),tek=l.length===1?l[0]:null,sat=[...new Set(c.siteler.filter(x=>x.durum===c.durum).map(x=>x.site))].join(' ve ');
+  const bas=c.durum==='satista'?(tek?.n&&tek.n<=10?`Şu an son ${tek.n} bilet`:'Şu an yer var'):c.durum==='tukendi'?'Şu an tükenmiş':c.satis?`Satış ${y.uzun(c.satis.slice(0,10))}, ${y.st2(c.satis.slice(11,16))}’da açılıyor`:'Satış henüz açılmadı';
+  k.innerHTML=`<b>${bas}</b>${l.length>1?`<ul>${l.map(x=>`<li class="${x.d==='var'?'':'t'}">${x.s?y.st2(x.s):'Gösterim'} ${x.d==='var'?(x.n&&x.n<=10?'son '+x.n+' bilet':'yer var'):x.d==='tukendi'?'tükendi':'satışta değil'}</li>`).join('')}</ul>`:''}<small>${y.esc(sat)}, ${dk}</small>`;
+  $('canliN')?.remove();$('canliT')?.remove();
+  /* listedeki kaydı da düzelt */
+  let dg=false;const yaz=(a,v)=>{if(JSON.stringify(e[a])!==JSON.stringify(v)){if(v===undefined)delete e[a];else e[a]=v;dg=true}};
+  yaz('durum',c.durum);if(!e.saat&&tek?.s)yaz('saat',tek.s);if(c.satis)yaz('satisTarihi',c.satis);
+  if(e.seans)yaz('seans',e.seans.map(s=>{const v=m.get(s.s);if(!v)return s;const z={...s};if(v.d==='tukendi')z.t=true;else delete z.t;return z}));
+  yaz('satis',(e.satis||[]).map(s=>{const x=!s.via&&c.siteler.find(x=>x.site===s.site),f=x?x.seans.filter(v=>v.d==='var'&&v.f).map(v=>v.f):[];return f.length?{...s,fiyat:Math.min(...f)}:s}));
+  if(dg){y.ciz();const d=$('dlg'),t=d.scrollTop;y.ac(e.id);d.scrollTop=t}}})();
 </script>
 </head>
 <body>
@@ -313,7 +333,7 @@ dialog .ust h2{position:relative;font-size:clamp(30px,7vw,42px);overflow-wrap:an
 #kapat{position:absolute;z-index:2;right:12px;top:12px;width:44px;height:44px;border-radius:50%;border:0;background:#0007;color:#fff;display:grid;place-items:center}
 dialog .ic{padding:8px 20px 24px}dialog h3{font-size:22px;margin:24px 0 4px}dialog .r h3{margin:0}
 dl{margin:0}dl div{display:grid;grid-template-columns:70px 1fr;gap:12px;padding:11px 0;border-bottom:1px solid var(--line)}dt{color:var(--soft)}dd{margin:0!important;font-weight:600}
-.ac{padding-top:14px;max-width:60ch}.not{color:var(--soft);font-size:15px}
+.ac{padding-top:14px;max-width:60ch}#canli{background:var(--pan);border-radius:12px;padding:13px 16px;margin:8px 0 6px;line-height:1.4}#canli b{font-size:17px}#canli small{display:block;color:var(--soft);font-size:14px;margin-top:2px}#canli ul{list-style:none;padding:0;margin:8px 0 0;display:flex;flex-wrap:wrap;gap:6px}#canli li{background:var(--bg);border-radius:8px;padding:4px 11px;font-size:15px;font-weight:600}#canli li.t{font-weight:500;color:var(--soft)}.not{color:var(--soft);font-size:15px}
 .sat{list-style:none;padding:0;margin:0}
 .sat a{display:grid;grid-template-columns:minmax(0,1fr) auto 14px;gap:12px;align-items:center;min-height:60px;padding:8px 0;border-bottom:1px solid var(--line);text-decoration:none}
 .sat strong{font-weight:600;font-size:17px}.sat small{display:block;color:var(--soft);font-size:14px}.sat .fi{text-align:right;font-weight:600}.sat .fi small{color:var(--vur);font-weight:600}.sat b{font-weight:400;font-size:24px;color:var(--soft)}
@@ -583,17 +603,18 @@ const ilk=s.find(x=>SATICI.test(x.url)&&x.url),sin=e.tur==='sinema'&&e.sehir==='
  const satisA=e.durum==='yakinda'&&!sin&&!!e.satisTarihi;
  const bag=x=>/^https:\/\//.test(x.url)?x.url:'';
  $('dlg').innerHTML=`<div class="ust ${esc(e.tur)}">${art(e,'b')}<button id="kapat" aria-label="Kapat"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 5l14 14M19 5L5 19"/></svg></button><p>${turAd(e)}</p><h2 id="dAd">${esc(e.ad)}</h2></div>
- <div class="ic"><dl><div><dt>Tarih</dt><dd>${sin?uzun(e.tarih)+(suruyor(e)?', vizyonda':'')+'':e.bitis?kisa(e.tarih)+' – '+uzun(e.bitis):uzun(e.tarih)}</dd></div>${!sin&&!e.bitis&&!e.seans&&!e.saat?'<div><dt>Saat</dt><dd style="font-weight:400">Bilet sayfasında yazıyor</dd></div>':''}${e.seans||e.saat?`<div><dt>Saat</dt><dd class="${cokS(e)?'ss':''}">${seansY(e)}</dd></div>`:''}${sin?'':`<div><dt>Yer</dt><dd>${esc(e.mekan)}${e.mekan.includes(e.sehir)?'':', '+esc(e.sehir)}${e.kurum&&e.kurum!==e.mekan?`<small class="ku">${esc(e.kurum)}</small>`:''}${/bak$/.test(e.mekan)||e.kurum===e.mekan?'':`<a class="har" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(e.mekan+', '+e.sehir)}" target="_blank" rel="noopener">Haritada aç</a>`}</dd></div>`}<div id="geriS"><dt>Kalan</dt><dd></dd></div></dl>
+ <div class="ic"><div id="canli" aria-live="polite" hidden></div><dl><div><dt>Tarih</dt><dd>${sin?uzun(e.tarih)+(suruyor(e)?', vizyonda':'')+'':e.bitis?kisa(e.tarih)+' – '+uzun(e.bitis):uzun(e.tarih)}</dd></div>${!sin&&!e.bitis&&!e.seans&&!e.saat?'<div><dt>Saat</dt><dd style="font-weight:400">Bilet sayfasında yazıyor</dd></div>':''}${e.seans||e.saat?`<div><dt>Saat</dt><dd class="${cokS(e)?'ss':''}">${seansY(e)}</dd></div>`:''}${sin?'':`<div><dt>Yer</dt><dd>${esc(e.mekan)}${e.mekan.includes(e.sehir)?'':', '+esc(e.sehir)}${e.kurum&&e.kurum!==e.mekan?`<small class="ku">${esc(e.kurum)}</small>`:''}${/bak$/.test(e.mekan)||e.kurum===e.mekan?'':`<a class="har" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(e.mekan+', '+e.sehir)}" target="_blank" rel="noopener">Haritada aç</a>`}</dd></div>`}<div id="geriS"><dt>Kalan</dt><dd></dd></div></dl>
  ${e.aciklama?`<p class="ac">${esc(e.aciklama)}</p>`:''}
  ${e.durum==='yakinda'&&!sin?`<p class="ac"><strong>${e.satisTarihi?'Beklenen satış açılışı: '+uzun(e.satisTarihi.slice(0,10))+(e.satisTarihi.length>10?', '+st2(e.satisTarihi.slice(11,16)):''):'Bilet satışı henüz açılmadı.'}</strong> Takip edersen açıldığında haberin olur.</p>`:''}
- ${e.durum==='satista'&&!sin&&e.tur!=='sergi'&&s.length?`<p class="ac not">Yer durumu anlık değil; son kontrolden beri tükenmiş olabilir. Kesin durumu bilet sayfasında görürsün.</p>`:''}
- ${e.durum==='tukendi'?'<p class="ac"><strong>Son kontrolde biletler tükenmişti.</strong> İade bilet düşebilir; takip edersen yer açıldığında haber gelir.</p>':''}
+ ${e.durum==='satista'&&!sin&&e.tur!=='sergi'&&s.length?`<p class="ac not" id="canliN">Yer durumu anlık değil; son kontrolden beri tükenmiş olabilir. Kesin durumu bilet sayfasında görürsün.</p>`:''}
+ ${e.durum==='tukendi'?'<p class="ac" id="canliT"><strong>Son kontrolde biletler tükenmişti.</strong> İade bilet düşebilir; takip edersen yer açıldığında haber gelir.</p>':''}
  ${s.length?`<h3>${sin?'Seanslar':e.durum==='ucretsiz'?'Bilgi':'Bilet satanlar'}</h3><ul class="sat">${s.map(x=>{const u=bag(x);return`<li><a ${u?`href="${esc(u)}" target="_blank" rel="noopener"`:''}><span><strong>${esc(x.site)}</strong>${x.via?`<small>${x.via==='eventpal.co'?'Satıcıları karşılaştıran sayfa':'Ödeme için '+esc(x.site)+' sayfasına geçer'}</small>`:SATICI.test(u)?'':'<small>Bilgi sayfası</small>'}</span><span class="fi">${typeof x.fiyat==='number'?tl(x.fiyat):''}${cok&&x.fiyat===min?'<small>En ucuz</small>':''}</span><b aria-hidden="true">›</b></a></li>`}).join('')}</ul>`:`<p class="ac">${e.durum==='ucretsiz'?'Ücretsiz; bilet satışı yok.':'Çevrim içi bilet sayfası bulunamadı.'}</p>`}
  <div class="alt">${sin||e.durum==='yakinda'?'':`<button class="btn g" id="aldim" aria-pressed="${!!takip[id]?.bilet}">${takip[id]?.bilet?'Biletim var, işareti kaldır':'Biletimi aldım'}</button>`}<button class="btn g" id="ics" ${dl?'':'hidden'}>${satisA?'Satış için hatırlatma kur':'Takvime ekle'}</button><button class="btn g" id="kop">Arkadaşına gönder</button></div>
  ${dig.length?`<h3>Diğer tarihleri</h3><div class="list tek">${dig.slice(0,30).map(x=>kart(x)).join('')}</div>`:''}</div>
  <div class="cta"><button class="btn g" data-tak="${esc(id)}" aria-pressed="${t}">${t?'Takibi bırak':'Takip et'}</button>${ilk&&e.durum!=='tukendi'?`<a class="btn" href="${esc(ilk.url)}" target="_blank" rel="noopener">${cta}${e.durum==='satista'&&ilk.fiyat&&!sin?', '+tl(ilk.fiyat):''}</a>`:''}</div>`;
  sure(e);clearInterval(don);don=setInterval(()=>sure(e),30000);
  if(!$('dlg').open)$('dlg').showModal();$('dlg').scrollTop=0;
+ window.perdeCanli?.(e,{st2,tl,esc,uzun,ciz,ac,yeni:()=>acik===id});
  if($('aldim'))$('aldim').onclick=async()=>{const v=takip[id],b=!v?.bilet;await yaz('takip',id,{id,ad:e.ad,tarih:e.tarih,ts:v?.ts||new Date().toISOString(),...(b?{bilet:true}:{})},takip,b?'İyi seyirler! Biletlerine eklendi':'İşaret kaldırıldı');const x=$('aldim');if(x)x.textContent=takip[id]?.bilet?'Biletim var, işareti kaldır':'Biletimi aldım'};
  $('kapat').onclick=()=>$('dlg').close();
  $('kop').onclick=async()=>{const m=`${e.ad}\n${e.bitis?kisa(e.tarih)+' – '+uzun(e.bitis):uzun(e.tarih)}${e.saat?' '+e.saat.replace(':','.'):''}\n${e.mekan}${e.sehir!=='Tümü'?', '+e.sehir:''}\n${tekBasina?location.origin+location.pathname+'#e-'+e.id:s[0]?.url||''}`;if(tekBasina&&navigator.share){try{await navigator.share({text:m})}catch{}return}try{await navigator.clipboard.writeText(m);toast('Kopyalandı, mesaja yapıştırabilirsin')}catch{toast('Kopyalanamadı')}};

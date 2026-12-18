@@ -9,7 +9,18 @@ const iki = n => String(n).padStart(2, '0');
 const para = s => { const m = s.match(/(\d{1,3}(?:\.\d{3})+|\d+)(?:,\d+)?\s*(?:₺|TL)/i); return m ? +m[1].replace(/\./g, '') : null; };
 // yıl yazmayan tarihlerde bugünden sonraki ilk uygun yıl
 const tamTarih = (ay, gun, bugun) => { const y = +bugun.slice(0, 4), t = `${y}-${iki(ay + 1)}-${iki(gun)}`; return t >= bugun ? t : `${y + 1}-${iki(ay + 1)}-${iki(gun)}`; };
-const durum = s => /tükendi|satışa kapalı|satış kapandı/.test(s) ? 'tukendi' : /biletini al|bilet al|biletler\b/.test(s) ? 'var' : null;
+/* Gösterimin satırlarında ilk görülen kesin ifade geçerlidir; sayfanın başka yerindeki düğmeler karışmasın. */
+function durum(d, bugun) {
+  let satis = null;
+  for (const x of d.slice(0, 30)) {
+    const k = kck(x), a = k.match(/^(\d{1,2}) (\S+)(?: (?:pazartesi|salı|çarşamba|perşembe|cuma|cumartesi|pazar))? (\d\d)[:.](\d\d).{0,4} satışa açılacak/);
+    if (a && AYLAR.includes(a[2])) satis = tamTarih(AYLAR.indexOf(a[2]), +a[1], bugun) + 'T' + a[3] + ':' + a[4];
+    if (/^(hemen )?(biletini al|bilet al|biletler)$/.test(k)) return { d: 'var' };
+    if (/^(biletler )?(tükendi|tükenmiştir)!?$/.test(k)) return { d: 'tukendi' };
+    if (/^yakında$/.test(k) || /satışa açılacak/.test(k) && k.length < 80 && !satis) return { d: 'yakinda', satis };
+  }
+  return { d: satis ? 'yakinda' : null, satis };
+}
 
 function biletinial(l, bugun) {
   const r = []; let b = l.findIndex(x => kck(x) === 'bilet ve seanslar'); if (b < 0) return r;
@@ -25,20 +36,20 @@ function biletinial(l, bugun) {
     if (!t) return;
     const d = l.slice(i, bas[n + 1]?.[0] ?? i + 40), m = kck(d.join(' ')), s = d.find(x => /^\d\d:\d\d$/.test(x));
     const f = d.findIndex(x => kck(x) === 'başlangıç fiyatı'), son = m.match(/son (\d+) bilet/);
-    r.push({ t, s: s || null, d: durum(m), kalan: son ? +son[1] : null, f: f >= 0 ? para(d.slice(f + 1, f + 4).join(' ') + ' ₺') : null, yer: m });
+    r.push({ t, s: s || null, ...durum(d, bugun), kalan: son ? +son[1] : null, f: f >= 0 ? para(d.slice(f + 1, f + 4).join(' ') + ' ₺') : null, yer: m });
   });
   return r;
 }
 
-// "23 Aralık Çarşamba, 20:00" ve "20 Aralık, Pazar • 21:00"
-function tarihSatirli(l, bugun, bitis) {
+// "23 Aralık Çarşamba, 20:00"
+function tarihSatirli(l, bugun) {
   const tum = l.join('\n'), re = /(?:^|\n)(\d{1,2})\s+([A-Za-zÇĞİÖŞÜçğıöşü]+)(?:\s+(20\d\d))?,?\s+(?:Pazartesi|Salı|Çarşamba|Perşembe|Cuma|Cumartesi|Pazar)[\s,•·]+(\d\d:\d\d)/g;
   const m = [...tum.matchAll(re)], r = [];
   m.forEach((x, n) => {
     const ay = AYLAR.indexOf(kck(x[2])); if (ay < 0) return;
-    let d = tum.slice(x.index, m[n + 1]?.index ?? x.index + 400); if (bitis) d = d.split(bitis)[0];
+    const d = tum.slice(x.index, m[n + 1]?.index ?? x.index + 400);
     const s = kck(d), son = s.match(/son (\d+) bilet/);
-    r.push({ t: x[3] ? `${x[3]}-${iki(ay + 1)}-${iki(x[1])}` : tamTarih(ay, +x[1], bugun), s: x[4], d: durum(s), kalan: son ? +son[1] : null, f: para(d), yer: s });
+    r.push({ t: x[3] ? `${x[3]}-${iki(ay + 1)}-${iki(x[1])}` : tamTarih(ay, +x[1], bugun), s: x[4], ...durum(d.split('\n'), bugun), kalan: son ? +son[1] : null, f: para(d), yer: s });
   });
   return r;
 }
@@ -63,12 +74,11 @@ function jsonld(html) {
 export const SITELER = {
   'biletinial.com': (h, b) => biletinial(satirlar(h), b),
   'sehirtiyatrolari.ibb.istanbul': (h, b) => tarihSatirli(satirlar(h), b),
-  'bubilet.com.tr': (h, b) => tarihSatirli(satirlar(h), b, /\n(?:Etkinlik Kuralları|Mekandaki Diğer)/),
   'bugece.co': h => jsonld(h), 'iticket.com.tr': h => jsonld(h), 'biletevo.com': h => jsonld(h)
 };
 export const site = u => { try { const x = new URL(u); return x.protocol === 'https:' ? x.hostname.replace(/^www\./, '') : ''; } catch { return ''; } };
 // yalnız tek etkinliğin sayfası; şehir ya da arama listeleri değil
-export const bakilir = u => { const h = site(u); return !!SITELER[h] && (h !== 'bubilet.com.tr' || u.includes('/etkinlik/')) && (h !== 'biletinial.com' || !u.includes('/mekan/')); };
+export const bakilir = u => { const h = site(u); return !!SITELER[h] && (h !== 'biletinial.com' || !u.includes('/mekan/')); };
 
 const SEHIR = { 'İstanbul': /istanbul/, 'Kocaeli': /kocaeli|izmit|gebze|darıca|çayırova|gölcük|körfez/, 'Yalova': /yalova/ };
 /* Etkinliğin o günkü gösterimlerini seçer. Emin değilse null döner. */
@@ -83,10 +93,11 @@ export function esle(e, g, h) {
   const s = new Map();
   for (const x of l) {
     const o = s.get(x.s);
-    if (!o) s.set(x.s, { s: x.s, d: x.d, kalan: x.kalan, f: x.f });
+    if (!o) s.set(x.s, { s: x.s, d: x.d, kalan: x.kalan, f: x.f, ...(x.satis ? { satis: x.satis } : {}) });
     else { if (x.d === 'var' && o.d !== 'var') Object.assign(o, { d: 'var', kalan: x.kalan, f: x.f }); else if (x.d === 'var') { o.kalan = null; o.f = Math.min(o.f ?? 1e9, x.f ?? 1e9); if (o.f === 1e9) o.f = null; } else if (!x.d && o.d === 'tukendi') o.d = null; }
   }
   const z = [...s.values()].sort((a, b) => String(a.s).localeCompare(b.s));
-  if (z.some(x => !x.d)) return z.some(x => x.d === 'var') ? { durum: 'satista', seans: z } : null;
-  return { durum: z.some(x => x.d === 'var') ? 'satista' : 'tukendi', seans: z };
+  const var_ = z.some(x => x.d === 'var');
+  if (!var_ && z.some(x => !x.d)) return null;
+  return { durum: var_ ? 'satista' : z.some(x => x.d === 'yakinda') ? 'yakinda' : 'tukendi', seans: z };
 }

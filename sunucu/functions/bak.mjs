@@ -33,5 +33,6 @@ export async function bak(e, alinan = new Map()) {
   }));
   const l = r.filter(Boolean); if (!l.length) return null;
   const f = l.flatMap(x => x.seans).filter(x => x.d === 'var' && x.f).map(x => x.f);
-  return { durum: l.some(x => x.durum === 'satista') ? 'satista' : 'tukendi', fiyat: f.length ? Math.min(...f) : null, siteler: l, ts: Date.now() };
+  const satis = l.flatMap(x => x.seans).map(x => x.satis).filter(Boolean).sort()[0];
+  return { durum: ['satista', 'yakinda', 'tukendi'].find(d => l.some(x => x.durum === d)), ...(satis ? { satis } : {}), fiyat: f.length ? Math.min(...f) : null, siteler: l, ts: Date.now() };
 }

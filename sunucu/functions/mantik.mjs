@@ -24,7 +24,7 @@ export function hesapla(a, etkinlikler, simdi) {
     const metin = kel.length ? norm(e.ad + ' ' + e.mekan + ' ' + (e.kurum || '') + ' ' + (e.aciklama || '')) : '';
     const kk = !tk && kel.some(k => metin.includes(k));
     if (!tk && !kk) continue;
-    const v = { d: e.durum, f: enUcuz(e) }, o = gor[e.id];
+    const v = { d: e.durum, f: enUcuz(e), ...(e.canli ? { k: 1 } : {}) }, o = gor[e.id];
     const ek = (baslik, m) => b.push({ baslik, metin: m || e.ad + ', ' + nerede(e), id: e.id });
     const bir = (k, f) => { if (!hat[k]) { hat[k] = t.gun; f(); } };
     // saatli hatırlatmalar gece kuralından bağımsız değil: satış ve oyunlar gündüz
@@ -42,13 +42,27 @@ export function hesapla(a, etkinlikler, simdi) {
     else if (o.d === 'yakinda' && v.d === 'satista') ek('Satış açıldı: ' + e.ad, nerede(e) + (v.f != null ? '. ' + tl(v.f) + ' ve üzeri' : ''));
     else if (o.d !== 'tukendi' && v.d === 'tukendi') ek('Biletler tükendi: ' + e.ad, nerede(e));
     else if (o.d === 'tukendi' && v.d === 'satista') ek('Yeniden yer açıldı: ' + e.ad, nerede(e));
-    else if (tk && o.f && v.f && v.f < o.f * .97) ek('Fiyat düştü: ' + e.ad, `${tl(o.f)} yerine ${tl(v.f)}. ${nerede(e)}`);
+    else if (tk && o.k === v.k && o.f && v.f && v.f < o.f * .97) ek('Fiyat düştü: ' + e.ad, `${tl(o.f)} yerine ${tl(v.f)}. ${nerede(e)}`);
   }
   const eski = istanbul(simdi - 40 * 864e5).gun;
   for (const k of Object.keys(hat)) if (hat[k] < eski) delete hat[k];
   const y = { ...a, gor: yeniGor, hat };
   const bildirimler = b.length > 3 ? [{ baslik: `Perde’de ${b.length} gelişme`, metin: b.slice(0, 4).map(x => x.baslik.includes(':') ? x.baslik : x.baslik + ': ' + x.metin.split(',')[0]).join('\n') + (b.length > 4 ? `\nve ${b.length - 4} gelişme daha` : ''), id: '' }] : b;
   return { bildirimler, a: y, degisti: JSON.stringify(y) !== JSON.stringify(a) };
+}
+
+/* Canlı bakış sonuçlarını listeye işler; 26 saatten eski olanı sayma. */
+export const isle = (l, canli, simdi) => l.map(e => {
+  const c = canli[e.id]; if (!c?.d || simdi - c.ts > 26 * 36e5) return e;
+  return { ...e, canli: true, durum: c.d, ...(c.satis ? { satisTarihi: c.satis, aciklama: '' } : {}), ...(c.f ? { satis: [{ fiyat: c.f }] } : {}) };
+});
+/* Takip edilenlerden bu turda bakılacaklar: satış saati gelenler her tur, diğerleri saatte bir. */
+export function sira(aboneler, l, canli, simdi, kac = 10) {
+  const t = istanbul(simdi), id = new Set(aboneler.flatMap(a => Object.keys(a.takip || {}))), su = t.gun + 'T' + String(t.saat).padStart(2, '0') + ':' + String(t.dk % 60).padStart(2, '0');
+  const kel = aboneler.flatMap(a => a.kelime || []).map(norm).filter(Boolean);
+  return l.filter(e => e.tarih >= t.gun && (id.has(e.id) || e.durum === 'yakinda' && kel.some(k => norm(e.ad + ' ' + e.mekan + ' ' + (e.kurum || '')).includes(k))))
+    .map(e => { const s = canli[e.id]?.satis || e.satisTarihi; return { e, acil: (canli[e.id]?.d || e.durum) === 'yakinda' && !!s && s <= su && s.slice(0, 10) >= istanbul(simdi - 864e5).gun, son: canli[e.id]?.den || 0 }; })
+    .filter(x => x.acil || simdi - x.son > 55 * 6e4).sort((a, b) => b.acil - a.acil || a.son - b.son).slice(0, kac).map(x => x.e);
 }
 
 const SUNUCU = /^https:\/\/([a-z0-9-]+\.)*(push\.apple\.com|fcm\.googleapis\.com|push\.services\.mozilla\.com|notify\.windows\.com)\//;

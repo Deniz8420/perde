@@ -3,8 +3,9 @@ import { test, mock } from 'node:test';
 import assert from 'node:assert/strict';
 import { createECDH, randomBytes } from 'node:crypto';
 import * as gercek from 'web-push';
-import { hesapla, temizle, istanbul } from '../functions/mantik.mjs';
+import { hesapla, temizle, istanbul, isle, sira } from '../functions/mantik.mjs';
 
+import { SITELER, esle } from '../functions/sayfa.mjs';
 const T = s => Date.parse(s + '+03:00');
 const e = (o = {}) => ({ id: 'x', ad: 'Oyun', tur: 'tiyatro', sehir: 'İstanbul', mekan: 'Sahne', tarih: '2027-01-10', saat: '20:30', durum: 'satista', satis: [{ fiyat: 500 }], ilk: true, ...o });
 const a = (o = {}) => ({ takip: { x: 1 }, kelime: [], ilk: '2026-12-18T10:00:00Z', ...o });
@@ -46,6 +47,29 @@ test('çok gelişme tek bildirimde', () => {
   r = hesapla(r.a, l.map(x => ({ ...x, durum: 'satista' })), T('2026-12-20T13:00')); assert.deepEqual(bas(r), ['Perde’de 5 gelişme']);
 });
 
+const sp = (...x) => x.map(y => `<span>${y}</span>`).join('');
+test('biletinial sayfası', () => {
+  const h = '<h1>Kelimeler tükendi</h1>' + sp('Biletini al', 'Bilet ve Seanslar', 'Aralık 2026', '2 seans', 'ARA', '29', 'Son 4 Bilet', 'İstanbul Avrupa', 'Salı', '&#xB7;', '18:00', 'Sahne', 'Başlangıç Fiyatı', '1.120,01', '₺', 'BİLETİNİ AL', 'ARA', '29', 'Ankara', 'Salı', '·', '18:00', 'Sahne', 'TÜKENDİ', 'ARA', '30', 'İstanbul Anadolu', '·', '20:00', 'TÜKENDİ', 'Ocak 2027', 'OCA', '2', 'İstanbul Avrupa', '·', '18:00', 'Sahne', "20 Aralık Pazar 10:10'da satışa açılacak", 'Yakında', 'Etkinlik Giriş Kodu', 'BİLETİNİ AL');
+  const g = SITELER['biletinial.com'](h, '2026-12-18'), b = (t, o) => esle(e({ tarih: t, saat: undefined, ...o }), g, 'biletinial.com');
+  assert.deepEqual(b('2026-12-29'), { durum: 'satista', seans: [{ s: '18:00', d: 'var', kalan: 4, f: 1120 }] });
+  assert.equal(b('2026-12-30').durum, 'tukendi');
+  assert.deepEqual(b('2027-01-02'), { durum: 'yakinda', seans: [{ s: '18:00', d: 'yakinda', kalan: null, f: null, satis: '2026-12-20T10:10' }] });
+  assert.equal(b('2026-12-29', { sehir: 'Yalova' }), null); assert.equal(b('2026-12-28'), null); assert.equal(b('2026-12-29', { saat: '21:00' }), null);
+});
+test('şehir tiyatroları ve yapılandırılmış veri', () => {
+  const g = SITELER['sehirtiyatrolari.ibb.istanbul'](sp('26 Aralık Cumartesi, 15:00', 'Sahne.', 'Tükendi', '26 Aralık Cumartesi, 20:00', 'Sahne.', 'Hemen Biletini Al', '02 Ocak Cumartesi, 15:00', 'Sahne', 'Tükendi'), '2026-12-18');
+  const r = esle(e({ tarih: '2026-12-26', seans: [{ s: '15:00' }, { s: '20:00' }] }), g, 'x'); assert.equal(r.durum, 'satista'); assert.deepEqual(r.seans.map(x => x.d), ['tukendi', 'var']);
+  assert.equal(esle(e({ tarih: '2027-01-02', saat: '15:00' }), g, 'x').durum, 'tukendi');
+  const j = a => SITELER['iticket.com.tr'](`<script type="application/ld+json">${JSON.stringify({ '@type': 'MusicEvent', startDate: '2027-01-10T17:30:00+00:00', offers: { availability: 'https://schema.org/' + a, price: '500' } })}</script>`);
+  assert.deepEqual(j('SoldOut')[0].s, '20:30'); assert.equal(esle(e(), j('SoldOut'), 'x').durum, 'tukendi'); assert.equal(esle(e(), j('InStock'), 'x').durum, 'satista'); assert.equal(esle(e(), j('PreOrder'), 'x'), null);
+});
+test('bakma sırası ve işleme', () => {
+  const s = T('2026-12-20T10:15'), l = [e({ id: 'a' }), e({ id: 'b', durum: 'yakinda', satisTarihi: '2026-12-20T10:10' }), e({ id: 'c' })], k = [{ takip: { a: 1, b: 1 } }];
+  assert.deepEqual(sira(k, l, { a: { den: s - 6e5 }, b: { den: s - 6e5 } }, s).map(x => x.id), ['b']);
+  assert.deepEqual(sira(k, l, {}, s).map(x => x.id), ['b', 'a']);
+  assert.equal(isle(l, { a: { d: 'tukendi', ts: s } }, s)[0].durum, 'tukendi'); assert.equal(isle(l, { a: { d: 'tukendi', ts: s - 27 * 36e5 } }, s)[0].durum, 'satista');
+});
+
 const ec = createECDH('prime256v1'); ec.generateKeys();
 const sub = { endpoint: 'https://web.push.apple.com/QAbc', keys: { p256dh: ec.getPublicKey('base64url'), auth: randomBytes(16).toString('base64url') } };
 test('abonelik temizliği', () => {
@@ -66,12 +90,13 @@ test('uçtan uca: abone ol, dene, gönder, sil', async () => {
   assert.equal((await is('POST', { sub: { ...sub, keys: { ...sub.keys, auth: randomBytes(16).toString('base64url') } } })).status, 403);
   assert.equal((await is('POST', { sub: { endpoint: 'https://evil.com/' } })).status, 400);
   let d = 'yakinda'; const dolgu = Array.from({ length: 60 }, (_, i) => e({ id: 'd' + i }));
-  mock.method(globalThis, 'fetch', async () => Response.json({ katalog: [{ items: Object.fromEntries([e({ durum: d, tarih: '2027-06-01' }), ...dolgu].map(x => [x.id, x])) }] }));
+  mock.method(globalThis, 'fetch', async u => Response.json({ katalog: [{ items: Object.fromEntries([e({ durum: d, tarih: '2027-06-01' }), ...dolgu].map(x => [x.id, x])) }] }));
   mock.timers.enable({ apis: ['Date'], now: T('2026-12-20T12:00') });
-  await gonder(); assert.equal(giden.length, 0);
-  d = 'satista'; kod = 500; await gonder(); kod = 0; await gonder(); assert.equal(giden.length, 1); assert.equal(giden[0].id, 'x');
-  await gonder(); assert.equal(giden.length, 1);
-  d = 'tukendi'; kod = 410; await gonder(); assert.equal([...M.keys()].filter(k => k.startsWith('abone/')).length, 0);
+  const gonder_ = async () => { mock.timers.tick(15 * 6e4); await gonder(); };
+  await gonder_(); assert.equal(giden.length, 0);
+  d = 'satista'; kod = 500; await gonder_(); kod = 0; await gonder_(); assert.equal(giden.length, 1); assert.equal(giden[0].id, 'x');
+  await gonder_(); assert.equal(giden.length, 1);
+  d = 'tukendi'; kod = 410; await gonder_(); assert.equal([...M.keys()].filter(k => k.startsWith('abone/')).length, 0);
   kod = 0; await is('POST', { sub, takip: ['x'] }); assert.equal((await is('DELETE', { sub })).status, 200);
-  assert.deepEqual([...M.keys()], ['vapid']);
+  assert.deepEqual([...M.keys()].sort(), ['canli', 'vapid']);
 });
