@@ -86,6 +86,7 @@ window.perdeCanli=(()=>{
   let dg=false;const yaz=(a,v)=>{if(JSON.stringify(e[a])!==JSON.stringify(v)){if(v===undefined)delete e[a];else e[a]=v;dg=true}};
   yaz('durum',c.durum);if(!e.saat&&tek?.s)yaz('saat',tek.s);if(c.satis)yaz('satisTarihi',c.satis);
   if(e.seans)yaz('seans',e.seans.map(s=>{const v=m.get(s.s);if(!v)return s;const z={...s};if(v.d==='tukendi')z.t=true;else delete z.t;return z}));
+  yaz('satis',(e.satis||[]).map(s=>{const x=!s.via&&c.siteler.find(x=>x.site===s.site),f=x?x.seans.filter(v=>v.d==='var'&&v.f).map(v=>v.f):[];return f.length?{...s,fiyat:Math.min(...f)}:s}));
   if(dg){y.ciz();const d=$('dlg'),t=d.scrollTop;y.ac(e.id);d.scrollTop=t}}})();
 </script>
 </head>

@@ -1,4 +1,4 @@
-// Bilet sayfasının metninden gösterim gösterim yer durumunu okur. Ağ yok, tek başına test edilir.
+// Bilet sayfasının metninden gösterim gösterim yer durumunu ve en düşük fiyatı okur. Ağ yok, tek başına test edilir.
 const AYLAR = ['ocak', 'şubat', 'mart', 'nisan', 'mayıs', 'haziran', 'temmuz', 'ağustos', 'eylül', 'ekim', 'kasım', 'aralık'];
 const KISA = ['oca', 'şub', 'mar', 'nis', 'may', 'haz', 'tem', 'ağu', 'eyl', 'eki', 'kas', 'ara'];
 const kck = s => s.toLocaleLowerCase('tr').replace(/i̇/g, 'i');
@@ -35,8 +35,8 @@ function biletinial(l, bugun) {
   bas.forEach(([i, t], n) => {
     if (!t) return;
     const d = l.slice(i, bas[n + 1]?.[0] ?? i + 40), m = kck(d.join(' ')), s = d.find(x => /^\d\d:\d\d$/.test(x));
-    const f = d.findIndex(x => kck(x) === 'başlangıç fiyatı'), son = m.match(/son (\d+) bilet/);
-    r.push({ t, s: s || null, ...durum(d, bugun), kalan: son ? +son[1] : null, f: f >= 0 ? para(d.slice(f + 1, f + 4).join(' ') + ' ₺') : null, yer: m });
+    const f = d.findIndex(x => kck(x) === 'başlangıç fiyatı');
+    r.push({ t, s: s || null, ...durum(d, bugun), f: f >= 0 ? para(d.slice(f + 1, f + 4).join(' ') + ' ₺') : null, yer: m });
   });
   return r;
 }
@@ -48,8 +48,8 @@ function tarihSatirli(l, bugun) {
   m.forEach((x, n) => {
     const ay = AYLAR.indexOf(kck(x[2])); if (ay < 0) return;
     const d = tum.slice(x.index, m[n + 1]?.index ?? x.index + 400);
-    const s = kck(d), son = s.match(/son (\d+) bilet/);
-    r.push({ t: x[3] ? `${x[3]}-${iki(ay + 1)}-${iki(x[1])}` : tamTarih(ay, +x[1], bugun), s: x[4], ...durum(d.split('\n'), bugun), kalan: son ? +son[1] : null, f: para(d), yer: s });
+    const s = kck(d);
+    r.push({ t: x[3] ? `${x[3]}-${iki(ay + 1)}-${iki(x[1])}` : tamTarih(ay, +x[1], bugun), s: x[4], ...durum(d.split('\n'), bugun), f: para(d), yer: s });
   });
   return r;
 }
@@ -63,7 +63,7 @@ function jsonld(html) {
     if (/Event$/.test([].concat(o['@type'] || []).join(' ')) && /^20\d\d-\d\d-\d\d/.test(o.startDate || '')) {
       const t = [].concat(o.offers || []), a = t.map(x => String(x.availability || '')).filter(Boolean), f = t.map(x => +(x.lowPrice ?? x.price)).filter(x => x > 0);
       const z = /T.*(Z|[+-]\d\d:?\d\d)$/.test(o.startDate) ? new Date(Date.parse(o.startDate) + 3 * 36e5).toISOString() : o.startDate;
-      if (a.length) r.push({ t: z.slice(0, 10), s: /T(\d\d:\d\d)/.exec(z)?.[1]?.replace(/^00:00$/, '') || null, d: a.every(x => /SoldOut|OutOfStock/.test(x)) ? 'tukendi' : a.some(x => /InStock|LimitedAvailability/.test(x)) ? 'var' : null, kalan: null, f: f.length ? Math.min(...f) : null, yer: kck(JSON.stringify(o.location || '')) });
+      if (a.length) r.push({ t: z.slice(0, 10), s: /T(\d\d:\d\d)/.exec(z)?.[1]?.replace(/^00:00$/, '') || null, d: a.every(x => /SoldOut|OutOfStock/.test(x)) ? 'tukendi' : a.some(x => /InStock|LimitedAvailability/.test(x)) ? 'var' : null, f: f.length ? Math.min(...f) : null, yer: kck(JSON.stringify(o.location || '')) });
     }
     Object.values(o).forEach(gez);
   };
@@ -93,8 +93,8 @@ export function esle(e, g, h) {
   const s = new Map();
   for (const x of l) {
     const o = s.get(x.s);
-    if (!o) s.set(x.s, { s: x.s, d: x.d, kalan: x.kalan, f: x.f, ...(x.satis ? { satis: x.satis } : {}) });
-    else { if (x.d === 'var' && o.d !== 'var') Object.assign(o, { d: 'var', kalan: x.kalan, f: x.f }); else if (x.d === 'var') { o.kalan = null; o.f = Math.min(o.f ?? 1e9, x.f ?? 1e9); if (o.f === 1e9) o.f = null; } else if (!x.d && o.d === 'tukendi') o.d = null; }
+    if (!o) s.set(x.s, { s: x.s, d: x.d, f: x.f, ...(x.satis ? { satis: x.satis } : {}) });
+    else { if (x.d === 'var' && o.d !== 'var') Object.assign(o, { d: 'var', f: x.f }); else if (x.d === 'var') { o.f = Math.min(o.f ?? 1e9, x.f ?? 1e9); if (o.f === 1e9) o.f = null; } else if (!x.d && o.d === 'tukendi') o.d = null; }
   }
   const z = [...s.values()].sort((a, b) => String(a.s).localeCompare(b.s));
   const var_ = z.some(x => x.d === 'var');
