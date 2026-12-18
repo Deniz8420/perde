@@ -1,0 +1,9 @@
+# Netlify yalnızca telefon bildirimlerini gönderir; uygulamanın kendisi GitHub Pages'te.
+[build]
+  base = "sunucu"
+  publish = "public"
+  command = "echo hazir"
+
+[functions]
+  directory = "functions"
+  node_bundler = "esbuild"

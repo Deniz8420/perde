@@ -1,0 +1,7 @@
+{
+  "name": "perde-bildirim",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=20" },
+  "dependencies": { "@netlify/blobs": "^11.1.14", "web-push": "^4.0.0" }
+}
