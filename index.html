@@ -135,7 +135,7 @@ nav svg{width:25px;height:25px;display:none}
 .ctrl button{width:46px;height:46px;border-radius:50%;border:0;background:#0009;color:#fff;display:grid;place-items:center}
 .ctrl span{min-width:86px;text-align:center;font-variant-numeric:tabular-nums;text-shadow:0 1px 4px #000}
 @media(max-width:760px){.act{inset:18px 13% 70px}.stage{height:clamp(410px,58vh,500px)}.open #pl{transform:translateX(-17%) scaleX(.42)}.open #pr{transform:translateX(17%) scaleX(.42)}}
-.durum{font-size:14px;color:var(--soft);display:flex;flex-wrap:wrap;gap:0 16px;padding-top:14px}
+.durum{font-size:14px;color:var(--soft);display:flex;flex-wrap:wrap;gap:0 16px;padding-top:14px;align-items:center}#yenile{margin:-12px 0 -12px auto;padding:12px 0;min-height:44px;font-weight:600;color:var(--vur);background:none;border:0}#yenile:disabled{color:var(--soft)}
 </style>
 <div class="stage" id="stage">
  <div class="act" id="act" aria-live="polite"><h1>Perde</h1></div>
@@ -189,7 +189,7 @@ h2{font-size:26px}
 #v-sahne{padding-bottom:28px}
 .dip{margin-top:44px;padding-top:14px;border-top:1px solid var(--line);font-size:14px;line-height:1.5;color:var(--soft)}.dip p{max-width:80ch}.dip summary{min-height:44px;display:flex;align-items:center;gap:6px;width:max-content;cursor:pointer;text-decoration:underline;text-underline-offset:3px}.dip a{display:inline-block;padding:7px 0;margin-right:16px}
 </style>
-<div class="w"><div class="durum"><span id="sonK">Yükleniyor</span><span id="topK"></span></div><div class="cip" id="sehrim" role="group" aria-label="Şehrim"></div><div id="raylar"></div><div class="dip"><p id="kontrolY"></p><details><summary>Bakılan siteler</summary><p id="kay"></p></details></div></div>
+<div class="w"><div class="durum"><span id="sonK">Yükleniyor</span><span id="topK"></span><button id="yenile" hidden>Yenile</button></div><div class="cip" id="sehrim" role="group" aria-label="Şehrim"></div><div id="raylar"></div><div class="dip"><p id="kontrolY"></p><details><summary>Bakılan siteler</summary><p id="kay"></p></details></div></div>
 </section>
 
 <section id="v-kesfet" class="v" hidden>
@@ -481,10 +481,10 @@ const b=bugun(),tum=aktif().sort(sirala),a=tum.filter(e=>sehirde(e,sehrim)),[h1,
  const k=kontrolMetni();$('sonK').textContent=k;
 }
 function kontrolMetni(){
- if(hata&&!kontrol)return hata;
+ if(hata&&!kontrol)return hata;const uy=hata&&tekBasina?'. '+hata:'';
  if(!kontrol?.ts)return'Son kontrol bilgisi yükleniyor';
  const t=new Date(kontrol.ts),g=iso(t),s=t.toLocaleTimeString('tr-TR',{hour:'2-digit',minute:'2-digit'}).replace(':','.'),eski=Date.now()-t>26*36e5;
- return`Son kontrol: ${g===bugun()?'bugün':g===ek(bugun(),-1)?'dün':kisa(g)} ${s}${eski?'. Liste eski olabilir.':''}`;
+ return`Son kontrol: ${g===bugun()?'bugün':g===ek(bugun(),-1)?'dün':kisa(g)} ${s}${uy||(eski?'. Liste eski olabilir.':'')}`;
 }
 
 /* ---- keşfet ---- */
@@ -686,20 +686,25 @@ addEventListener('hashchange',git);
 
 let dl=null;
 const tekBasina=!window.claude?.use;
-let sonCek=0;
-async function cek(){
- sonCek=Date.now();
- try{const y=await fetch('data.json',{cache:'no-cache'});if(!y.ok)throw 0;const d=await y.json(),l=[];
-  for(const k of d.katalog||[])for(const e of Object.values(k.items||{}))if(temizE(e))l.push(e);
-  if(!l.length)throw 0;
-  hepsi=l;haber=(d.haber?.items||[]).filter(h=>h&&h.ts);kontrol=d.kontrol||null;kurumlar=d.kurumlar?.items||[];yuklendi=true;hata='';ls.koy('kat',l);ls.koy('kur',kurumlar);ls.koy('kon',kontrol);yerelHaber();ciz()}
- catch{hata=hepsi.length?'İnternet yok, kayıtlı liste gösteriliyor':'Liste açılamadı. İnternetini kontrol edip yeniden dene.';ciz()}
+let sonCek=0,cekiyor=null,sonMetin='',tekrarZ=0;
+function cek(elle){return cekiyor??=cekAsil(elle).finally(()=>cekiyor=null)}
+async function cekAsil(elle){
+ const d_=$('yenile');sonCek=Date.now();clearTimeout(tekrarZ);d_.disabled=true;d_.textContent='Yenileniyor';
+ let tamam=false;
+ try{const y=await fetch('data.json',{cache:'reload',signal:AbortSignal.timeout(20000)});if(!y.ok)throw 0;const m=await y.text();
+  if(m===sonMetin){tamam=true;if(hata){hata='';ciz()}}
+  else{const d=JSON.parse(m),l=[];
+   for(const k of d.katalog||[])for(const e of Object.values(k.items||{}))if(temizE(e))l.push(e);
+   if(!l.length)throw 0;
+   sonMetin=m;tamam=true;hepsi=l;haber=(d.haber?.items||[]).filter(h=>h&&h.ts);kontrol=d.kontrol||null;kurumlar=d.kurumlar?.items||[];yuklendi=true;hata='';ls.koy('kat',l);ls.koy('kur',kurumlar);ls.koy('kon',kontrol);ls.koy('hab',haber);yerelHaber();ciz()}}
+ catch{if(!tamam){sonCek=0;tekrarZ=setTimeout(()=>{if(!document.hidden)cek()},30000);hata=hepsi.length?(navigator.onLine===false?'İnternet yok, kayıtlı liste gösteriliyor.':'Yeni liste alınamadı, kayıtlı liste gösteriliyor.'):'Liste açılamadı. İnternetini kontrol edip yeniden dene.';ciz()}}
+ d_.disabled=false;d_.textContent=tamam&&elle===true?'Güncel':'Yenile';if(tamam&&elle===true)setTimeout(()=>{if(!cekiyor)d_.textContent='Yenile'},2500);
 }
 async function basla(d){
  if(d&&d.st)Object.assign(st,d.st);
  const o=ls.al('kat');if(Array.isArray(o)){hepsi=o.filter(temizE);yuklendi=hepsi.length>0}
  kurumlar=ls.al('kur')||[];kontrol=ls.al('kon');
- if(tekBasina){yerel=true;yerelYukle();dl={save:async({filename,data})=>{const a=document.createElement('a');a.href=URL.createObjectURL(data);a.download=filename;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),9e3)}};git();cek();document.addEventListener('visibilitychange',()=>{if(!document.hidden&&Date.now()-sonCek>6e5)cek()});return}
+ if(tekBasina){const eh=ls.al('hab');if(Array.isArray(eh))haber=eh.filter(h=>h&&h.ts);yerel=true;yerelYukle();dl={save:async({filename,data})=>{const a=document.createElement('a');a.href=URL.createObjectURL(data);a.download=filename;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),9e3)}};$('yenile').hidden=false;$('yenile').onclick=()=>cek(true);git();cek();const bak=()=>{if(!document.hidden&&Date.now()-sonCek>6e4)cek()};document.addEventListener('visibilitychange',bak);for(const o of['pageshow','focus','online'])addEventListener(o,bak);setInterval(()=>{if(!document.hidden&&Date.now()-sonCek>3e5)cek()},6e4);return}
  git();
  const z=setTimeout(()=>{if(!db||!yuklendi){hata=hepsi.length?'Güncel listeye ulaşılamıyor, kayıtlı liste gösteriliyor':'Etkinlik listesine şu an ulaşılamıyor. Bağlantını kontrol edip sayfayı yenile.';ciz()}},12000);
  claude.use('downloads').then(x=>dl=x).catch(()=>{});
