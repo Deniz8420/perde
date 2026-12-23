@@ -470,7 +470,7 @@ const b=bugun(),tum=aktif().sort(sirala),a=tum.filter(e=>sehirde(e,sehrim)),[h1,
   ['Sinemada',a.filter(e=>e.tur==='sinema'&&e.sehir==='Tümü'),'tur:sinema',1],
   ['Kocaeli’de',sehrim?[]:a.filter(e=>e.sehir==='Kocaeli'&&e.tarih>b&&var_(e)&&ozel(e)),'sehir:Kocaeli',0],
   ['İlerideki büyük konserler',a.filter(e=>e.tur==='konser'&&e.tarih>=ek(b,75)&&/Ülker|Volkswagen|Parkorman|Çiftlik|Ataköy|JJ Arena|Zorlu/.test(e.mekan)),'',1],
-  ['Sergiler',a.filter(e=>e.tur==='sergi').sort((x,y)=>x.bitis.localeCompare(y.bitis)),'tur:sergi',1]
+  ['Sergiler',a.filter(e=>e.tur==='sergi').sort((x,y)=>(x.bitis||'9').localeCompare(y.bitis||'9')),'tur:sergi',1]
  ];
  const kaydir=[...document.querySelectorAll('.ray')].reduce((o,r)=>(o[r.dataset.r]=r.scrollLeft,o),{});
  const biten=g=>{const x=g==='bugun'?a.filter(e=>tek(e)&&e.durum==='tukendi'&&e.tarih===b):g==='hs'?a.filter(e=>tek(e)&&e.durum==='tukendi'&&e.tarih!==b&&aralik(e,h1,h2)):[],ad=[...new Map(x.map(e=>[e.ad,e])).values()];return ad.length?`<p class="tkn">Biletleri tükenenler: ${ad.slice(0,10).map(e=>`<button data-ac="${esc(e.id)}">${esc(e.ad)}</button>`).join(', ')}${ad.length>10?' ve '+(ad.length-10)+' etkinlik daha':''}</p>`:''};
