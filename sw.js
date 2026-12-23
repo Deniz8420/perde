@@ -1,5 +1,5 @@
-const D='perde-4';
-self.addEventListener('install',e=>{e.waitUntil(caches.open(D).then(c=>c.addAll(['./','icon-192.png'])));self.skipWaiting()});
+const D='perde-5';
+self.addEventListener('install',e=>{e.waitUntil(caches.open(D).then(c=>c.addAll(['./','icon-192.png','mini.webp','acik.webp','kapali.webp'])));self.skipWaiting()});
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!==D).map(x=>caches.delete(x)))).then(()=>self.clients.claim())));
 self.addEventListener('push',e=>{let v={};try{v=e.data.json()}catch{}
  e.waitUntil(self.registration.showNotification(v.baslik||'Perde',{body:v.metin||'Yeni gelişme var',icon:'icon-192.png',tag:v.id||'perde-'+Date.now(),lang:'tr',data:{id:v.id||''}}))});
