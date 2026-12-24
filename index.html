@@ -70,6 +70,8 @@ window.perdeBildirim=(()=>{
   kutu.onclick=e=>{const x=e.target.dataset?.b;if(x==='ac')ac();else if(x==='dene')dene();else if(x==='kapat')kapat()}}
  bas();
  return{kart:x=>{kutu=x;ciz()},esitle}})();
+/* sunucunun gün boyu topladığı güncel liste */
+window.perdeDurum=(()=>{const S="https://perde-6jcg.netlify.app";if(!S)return null;return elle=>fetch(S+'/api/durum',{cache:elle?'no-cache':'default',signal:AbortSignal.timeout(15000)}).then(r=>r.ok?r.json():Promise.reject())})();
 /* açılan etkinliğin bilet sayfasına o an bak */
 window.perdeCanli=(()=>{
  const S="https://perde-6jcg.netlify.app";if(!S)return null;const bek=new Map(),ok=/^https:\/\/(www\.)?(biletinial\.com|sehirtiyatrolari\.ibb\.istanbul|iticket\.com\.tr|bugece\.co|biletevo\.com)\//;
@@ -89,6 +91,7 @@ window.perdeCanli=(()=>{
   yaz('durum',c.durum);if(!e.saat&&tek?.s)yaz('saat',tek.s);if(c.satis)yaz('satisTarihi',c.satis);
   if(e.seans)yaz('seans',e.seans.map(s=>{const v=m.get(s.s);if(!v)return s;const z={...s};if(v.d==='tukendi')z.t=true;else delete z.t;return z}));
   yaz('satis',(e.satis||[]).map(s=>{const x=!s.via&&c.siteler.find(x=>x.site===s.site),f=x?x.seans.filter(v=>v.d==='var'&&v.f).map(v=>v.f):[];return f.length?{...s,fiyat:Math.min(...f)}:s}));
+  y.yaz?.(e,['durum','saat','satisTarihi','seans','satis']);
   if(dg){y.ciz();const d=$('dlg'),t=d.scrollTop;y.ac(e.id);d.scrollTop=t}}})();
 </script>
 </head>
@@ -426,7 +429,7 @@ const ZIL='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-wid
 const KAYNAK=[['Biletix','https://www.biletix.com/'],['Bubilet','https://www.bubilet.com.tr/istanbul'],['Biletinial','https://biletinial.com/tr-tr/sehrineozel/istanbul'],['Passo','https://www.passo.com.tr/tr'],['Mobilet','https://mobilet.com/tr/'],['Bugece','https://bugece.co/tr/browse/istanbul/events'],['iTicket','https://iticket.com.tr/'],['Biletevo','https://biletevo.com/'],['EpiEvent','https://epievent.com/'],['İBB Şehir Tiyatroları','https://sehirtiyatrolari.ibb.istanbul/takvim'],['Devlet Tiyatroları','https://biletinial.com/tr-tr/mekan/istanbul-devlet-tiyatrosu'],['Opera ve Bale','https://biletinial.com/tr-tr/mekan/istanbul-devlet-opera-balesi'],['AKM','https://akmistanbul.gov.tr/tr/etkinlikler'],['Bubilet Yalova','https://www.bubilet.com.tr/yalova'],['Konserbilet','https://konserbilet.com/takvim/ocak-2027/istanbul'],['Paribu Cineverse','https://www.paribucineverse.com/gelecek-filmler']];
 const SATICI=/^https:\/\/(www\.)?(biletix\.com|bubilet\.com\.tr|biletinial\.com|biletevo\.com|passo\.com\.tr|mobilet\.com|epievent\.com|bugece\.co|biletino\.com|biletmio\.com|biletimgo\.com|bilet\.com|vidipass\.com|istanbulmodern\.org|saltonline\.org|issanat\.com\.tr|iticket\.com\.tr|sehirtiyatrolari\.ibb\.istanbul|paribucineverse\.com|cinewam\.com|konserbilet\.com|eventpal\.co|peramuzesi\.org\.tr|sakipsabancimuzesi\.org|beyazperde\.com)\//;
 const AVR=/Zorlu|Volkswagen|Harbiye|Kağıthane|Taksim|Beyoğlu|Beşiktaş|Bakırköy|Beylikdüzü|Çiftlik|Parkorman|AKM|Leyla Gencer|Trump|Vadistanbul|Atakent|Kıyı İstanbul|Klein|Kastel|Lütfi|İstanbul Kongre|Uniq|Fişekhane|Şişli|Semaver|Ataköy|Blind|74Hall|çekmece|Avcılar|Mall of|Babylon|Pera|Salt|Anna Laudel|Galeri 77|İstanbul Modern|Arter|Sabancı|Kibele|Boğaz Müzesi|Muammer|Tersane|Life Park|Basketbol|Bahçeşehir|Çapa|Maçka|Paribu Art|Ora Arena|Tarabya|Swiss|Fairmont|Ses 1885|Kırım|Frankhan|Bova|Joanna|Mecidiyeköy|Bomontiada|Bebek|Florya|Yahya Kemal|Mumhane/,AND=/Kadıköy|Ataşehir|Bostancı|Caddebostan|Moda Sahnesi|Moda Kilisesi|Üsküdar|Ümraniye|Gazhane|Kartal|Kozzy|KKM|DasDas|Sancaktepe|Maltepe|Süreyya|Sinematek|Watergarden|Ülker|JJ Arena|Dragos|Barış Manço|Dorock XL|BBS|Emaar|Rıhtım/;
-const yaka=e=>e.sehir!=='İstanbul'?'':AND.test(e.mekan)?'Anadolu':AVR.test(e.mekan)?'Avrupa':'';
+const yaka=e=>e.sehir!=='İstanbul'?'':e.yaka?e.yaka:AND.test(e.mekan)?'Anadolu':AVR.test(e.mekan)?'Avrupa':'';
 const sehirde=(e,s)=>!s||e.sehir==='Tümü'||(s[0]==='y'?yaka(e)===s.slice(2):e.sehir===s);
 let yerel=false,sahip=null,yHaber=[],kurumlar=[],hepsi=[],haber=[],kontrol=null,takip={},kw={},db=null,yuklendi=false,hata='';
 let st={v:'sahne',q:'',tur:[],sehir:'',zaman:'',butce:'',sira:'t',n:40,kur:'ibb',yer:false,yd:'',ay:bugun().slice(0,7),gun:bugun(),poz:0,plan:null};
@@ -591,6 +594,21 @@ const AFIS=(()=>{
 /* ---- veri ---- */
 const temizE=e=>e&&typeof e==='object'&&e.id&&e.ad&&/^\d{4}-\d\d-\d\d$/.test(e.tarih||'');
 const duzE=e=>{if(!Array.isArray(e.satis))e.satis=[];e.mekan=e.mekan||e.kurum||'';e.sehir=e.sehir||'İstanbul';if(/Çocuk (Şark|Oyun|Tiyatro)|Çocuklar İçin/i.test(e.ad))e.cocuk=true;if(e.bitis&&!/^\d{4}-\d\d-\d\d$/.test(e.bitis))delete e.bitis;return e};
+/* sunucunun gün boyu yaptığı tarama: dur={ts,d:{id:güncel durum},ek:[yeni etkinlikler],haber} */
+let dur=null,ham=[],hamH=[];const taze=new Map();
+function uygula(e,c){
+ const z={...e,durum:c.d};if(c.st&&c.d==='yakinda')z.satisTarihi=c.st;if(c.m&&(!e.mekan||e.mekan===e.kurum))z.mekan=c.m;
+ if(c.s?.length){const s=c.s.map(x=>({s:x.slice(0,5),...(x.endsWith('-')?{t:true}:{})}));
+  if(!e.saat&&!e.seans){z.saat=s[0].s;if(s.length>1)z.seans=s}
+  else if(e.seans)z.seans=e.seans.map(q=>{const v=s.find(y=>y.s===q.s);if(!v)return q;const{t,...k}=q;return v.t?{...k,t:true}:k})}
+ if(c.f)z.satis=e.satis.map(q=>c.f[q.site]&&!q.via?{...q,fiyat:c.f[q.site]}:q);
+ return z}
+function birles(){
+ const o=dur?.ts&&Date.now()-dur.ts<72*36e5&&dur.d&&Array.isArray(dur.ek)?dur:null,v=new Set(ham.map(e=>e.id));
+ hepsi=!o?ham.slice():[...ham.map(e=>o.d[e.id]?uygula(e,o.d[e.id]):e),...o.ek.filter(e=>temizE(e)&&!v.has(e.id)).map(e=>duzE({...e}))];
+ /* az önce açılıp canlı bakılan etkinliği eski bilgiyle ezme */
+ if(taze.size)hepsi=hepsi.map(e=>{const t=taze.get(e.id);return t&&Date.now()-t.z<3*36e5&&t.z>(o?.d[e.id]?.ts||o?.ts||0)?{...e,...t.e}:e});
+ haber=[...(o?.haber||[]).filter(h=>h&&h.ts&&Array.isArray(h.etkinlik)),...hamH].sort((a,b)=>String(b.ts).localeCompare(a.ts))}
 const aktif=()=>{const b=bugun();return hepsi.filter(e=>(e.bitis||e.tarih)>=b)};
 const suruyor=e=>e.bitis&&e.tarih<=bugun();
 const gunu=e=>e.tarih<bugun()?bugun():e.tarih;
@@ -726,9 +744,9 @@ function sahneCiz(){
  $('sonK').textContent=kontrolMetni();
 }
 function kontrolMetni(){
- if(hata&&!kontrol)return hata;const uy=hata&&tekBasina?'. '+hata:'';
- if(!kontrol?.ts)return'Son kontrol bilgisi yükleniyor';
- const t=new Date(kontrol.ts),g=iso(t),s=t.toLocaleTimeString('tr-TR',{hour:'2-digit',minute:'2-digit'}).replace(':','.'),eski=Date.now()-t>26*36e5;
+ if(hata&&!kontrol)return hata;const uy=hata&&tekBasina?'. '+hata:'',sonT=Math.max(dur?.ts||0,Date.parse(kontrol?.ts)||0);
+ if(!sonT)return'Son kontrol bilgisi yükleniyor';
+ const t=new Date(sonT),g=iso(t),s=t.toLocaleTimeString('tr-TR',{hour:'2-digit',minute:'2-digit'}).replace(':','.'),eski=Date.now()-t>26*36e5;
  return`Son kontrol: ${g===bugun()?'bugün':g===ek(bugun(),-1)?'dün':kisa(g)} ${s}${uy||(eski?'. Liste eski olabilir.':'')}`;
 }
 
@@ -889,7 +907,7 @@ function haberCiz(){
   ()=>bol('Biletleri tükenenler',tekil(a.filter(e=>e.durum==='tukendi').sort(sirala)).slice(0,8).map(e=>ol(e,kisa(e.tarih),'',yer(e).replace(/^[^,]*, /,''))).join(''))];
  $('hbL').innerHTML=!yuklendi&&!hepsi.length?yukBos():P.map(f=>dene(f)).join('')||bos('Şu an yeni gelişme yok','Yeni etkinlikler ve satış açılışları burada görünür.');
 }
-$('kontrolY').textContent='Yeni etkinlikler her gün 12.13 ve 21.13’te, satış durumu ayrıca 10.17 ve 17.17’de kontrol edilir. Fiyat ve yer durumu son kontroldeki hâlidir. Afişler Perde’nin kendi çizimleridir.';
+$('kontrolY').textContent=window.perdeDurum?'Biletinial’daki etkinlikler 08.00–23.00 arası yarım saatte bir taranır; yakın tarihli biletlere üç saatte bir yeniden bakılır. Öteki siteler daha seyrek kontrol edilir. Bir etkinliği açtığında yer durumuna o an bakılır. Afişler Perde’nin kendi çizimleridir.':'Yeni etkinlikler her gün 12.13 ve 21.13’te, satış durumu ayrıca 10.17 ve 17.17’de kontrol edilir. Fiyat ve yer durumu son kontroldeki hâlidir. Afişler Perde’nin kendi çizimleridir.';
 $('kay').innerHTML=KAYNAK.map(([a,u])=>`<a href="${u}" target="_blank" rel="noopener">${a}</a>`).join('');
 $('hbL').addEventListener('click',e=>{if(e.target.id==='hbD'){st.hb=60;haberCiz();return}const k=e.target.closest('[data-kur]');if(k){st.kur=k.dataset.kur;location.hash='sehir-tiyatrolari'}});
 function sayac(){const g=ls.al('okundu')||'',n=[...haber,...yHaber].filter(h=>String(h.ts)>g&&h.tip!=='bilgi').length;$('okunmamis').hidden=!n;$('okunmamis').textContent=n>99?'99':n;if(tekBasina&&navigator.setAppBadge)(n?navigator.setAppBadge(n):navigator.clearAppBadge()).catch(()=>{})}
@@ -923,7 +941,7 @@ function ac(id){
  <div class="cta"><button class="btn g" data-tak="${esc(id)}" aria-pressed="${t}">${t?'Takibi bırak':'Takip et'}</button>${ilk&&e.durum!=='tukendi'?`<a class="btn" href="${esc(ilk.url)}" target="_blank" rel="noopener">${cta}${e.durum==='satista'&&ilk.fiyat&&!sin?', '+tl(ilk.fiyat):''}</a>`:''}</div>`;
  sure(e);clearInterval(don);don=setInterval(()=>sure(e),30000);
  if(!$('dlg').open)$('dlg').showModal();$('dlg').scrollTop=0;
- window.perdeCanli?.(e,{st2,tl,esc,uzun,ciz,ac,yeni:()=>acik===id});
+ window.perdeCanli?.(e,{st2,tl,esc,uzun,ciz,ac,yeni:()=>acik===id,yaz:(e,k)=>{const o={};for(const a of k)o[a]=e[a];taze.set(e.id,{z:Date.now(),e:o})}});
  const kayit=()=>({id,ad:e.ad,tarih:e.tarih,tur:e.tur,mekan:bilinmez?'':e.mekan,...(e.saat?{saat:e.saat}:{}),...(e.kurum?{kurum:e.kurum}:{}),...(e.cocuk?{cocuk:true}:{})});
  const bagla=()=>{const f=$('blF');if(f)f.onsubmit=async o=>{o.preventDefault();const n=i=>parseInt($(i).value.replace(/\D/g,''),10)||0,v={...takip[id],...kayit(),bilet:true};for(const[a,d]of[['kisi',n('blK')],['odenen',n('blO')],['koltuk',$('blY').value.trim()]])d?v[a]=d:delete v[a];document.activeElement?.blur();await yaz('takip',id,v,takip,'Biletine yazıldı')}};bagla();
  if($('aldim'))$('aldim').onclick=async()=>{const v=takip[id],b=!v?.bilet;await yaz('takip',id,{...kayit(),ts:v?.ts||new Date().toISOString(),...(b?{bilet:true}:{})},takip,b?'İyi seyirler! Biletlerine eklendi':'İşaret kaldırıldı');const x=$('aldim');if(x&&acik===id){x.textContent=takip[id]?.bilet?'Biletim var, işareti kaldır':'Biletimi aldım';$('blK_').innerHTML=biletF(id);bagla()}};
@@ -1014,21 +1032,26 @@ let sonCek=0,cekiyor=null,sonMetin='',tekrarZ=0;
 function cek(elle){return cekiyor??=cekAsil(elle).finally(()=>cekiyor=null)}
 async function cekAsil(elle){
  const d_=$('yenile');sonCek=Date.now();clearTimeout(tekrarZ);d_.disabled=true;d_.textContent='Yenileniyor';
- let tamam=false;
+ let tamam=false,dg=false;const du=window.perdeDurum?window.perdeDurum(elle===true).catch(()=>null):null;
  try{const y=await fetch('data.json',{cache:'reload',signal:AbortSignal.timeout(20000)});if(!y.ok)throw 0;const m=await y.text();
-  if(m===sonMetin){tamam=true;if(hata){hata='';ciz()}}
+  if(m===sonMetin){tamam=true;if(hata){hata='';dg=true}}
   else{const d=JSON.parse(m),l=[];
    for(const k of d.katalog||[])for(const e of Object.values(k.items||{}))if(temizE(e))l.push(duzE(e));
    if(!l.length)throw 0;
-   sonMetin=m;tamam=true;hepsi=l;haber=(d.haber?.items||[]).filter(h=>h&&h.ts);kontrol=d.kontrol||null;kurumlar=d.kurumlar?.items||[];yuklendi=true;hata='';ls.koy('kat',l);ls.koy('kur',kurumlar);ls.koy('kon',kontrol);ls.koy('hab',haber);dene(yerelHaber);ciz()}}
- catch{if(!tamam){sonCek=0;tekrarZ=setTimeout(()=>{if(!document.hidden)cek()},30000);hata=hepsi.length?(navigator.onLine===false?'İnternet yok, kayıtlı liste gösteriliyor.':'Yeni liste alınamadı, kayıtlı liste gösteriliyor.'):'Liste açılamadı. İnternetini kontrol edip yeniden dene.';ciz()}}
+   sonMetin=m;tamam=dg=true;ham=l;hamH=(d.haber?.items||[]).filter(h=>h&&h.ts);kontrol=d.kontrol||null;kurumlar=d.kurumlar?.items||[];yuklendi=true;hata='';ls.koy('kat',l);ls.koy('kur',kurumlar);ls.koy('kon',kontrol);ls.koy('hab',hamH)}}
+ catch{if(!tamam){sonCek=0;tekrarZ=setTimeout(()=>{if(!document.hidden)cek()},30000);hata=ham.length?(navigator.onLine===false?'İnternet yok, kayıtlı liste gösteriliyor.':'Yeni liste alınamadı, kayıtlı liste gösteriliyor.'):'Liste açılamadı. İnternetini kontrol edip yeniden dene.';dg=true}}
+ const isle=()=>{if(ham.length)birles();dene(yerelHaber);ciz()};
+ /* sunucu geciktiyse önce elimizdekini göster */
+ let j=null;if(du){j=await Promise.race([du,new Promise(r=>setTimeout(r,dur?2500:1200))]);if(!j){if(dg){isle();dg=false}j=await du}}
+ if(j&&j.ts&&j.d&&Array.isArray(j.ek)&&JSON.stringify(j)!==JSON.stringify(dur)){dur=j;ls.koy('dur',j);dg=true}
+ if(dg)isle();
  d_.disabled=false;d_.textContent=tamam&&elle===true?'Güncel':'Yenile';if(tamam&&elle===true)setTimeout(()=>{if(!cekiyor)d_.textContent='Yenile'},2500);
 }
 async function basla(d){
  if(d&&d.st)Object.assign(st,d.st);
- const o=ls.al('kat');if(Array.isArray(o)){hepsi=o.filter(temizE).map(duzE);yuklendi=hepsi.length>0}
+ const o=ls.al('kat');if(Array.isArray(o)){ham=o.filter(temizE).map(duzE);if(tekBasina&&window.perdeDurum)dur=ls.al('dur');birles();yuklendi=hepsi.length>0}
  kurumlar=ls.al('kur')||[];kontrol=ls.al('kon');
- if(tekBasina){const eh=ls.al('hab');if(Array.isArray(eh))haber=eh.filter(h=>h&&h.ts);yerel=true;yerelYukle();dl={save:async({filename,data})=>{const a=document.createElement('a');a.href=URL.createObjectURL(data);a.download=filename;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),9e3)}};$('yenile').hidden=false;$('yenile').onclick=()=>cek(true);git();cek();const bak=()=>{if(!document.hidden&&Date.now()-sonCek>6e4)cek()};document.addEventListener('visibilitychange',bak);for(const o of['pageshow','focus','online'])addEventListener(o,bak);setInterval(()=>{if(!document.hidden&&Date.now()-sonCek>3e5)cek()},6e4);return}
+ if(tekBasina){const eh=ls.al('hab');if(Array.isArray(eh))hamH=eh.filter(h=>h&&h.ts);if(ham.length)birles();else haber=hamH;yerel=true;yerelYukle();dl={save:async({filename,data})=>{const a=document.createElement('a');a.href=URL.createObjectURL(data);a.download=filename;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),9e3)}};$('yenile').hidden=false;$('yenile').onclick=()=>cek(true);git();cek();const bak=()=>{if(!document.hidden&&Date.now()-sonCek>6e4)cek()};document.addEventListener('visibilitychange',bak);for(const o of['pageshow','focus','online'])addEventListener(o,bak);setInterval(()=>{if(!document.hidden&&Date.now()-sonCek>3e5)cek()},6e4);return}
  git();
  const z=setTimeout(()=>{if(!db||!yuklendi){hata=hepsi.length?'Güncel listeye ulaşılamıyor, kayıtlı liste gösteriliyor':'Etkinlik listesine şu an ulaşılamıyor. Bağlantını kontrol edip sayfayı yenile.';ciz()}},12000);
  claude.use('downloads').then(x=>dl=x).catch(()=>{});

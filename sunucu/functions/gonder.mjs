@@ -1,13 +1,13 @@
 import { depo, vapid, gonder, olu } from './ortak.mjs';
 import { hesapla, isle, sira, istanbul } from './mantik.mjs';
-import { etkinlikler, bak } from './bak.mjs';
+import { tumListe, bak } from './bak.mjs';
 
 export const config = { schedule: '*/15 * * * *' };
 
 export default async () => {
   const d = depo(), { blobs } = await d.list({ prefix: 'abone/' });
   if (!blobs.length) return;
-  const ham = await etkinlikler(), simdi = Date.now(), saat = istanbul(simdi).saat;
+  const ham = await tumListe(d), simdi = Date.now(), saat = istanbul(simdi).saat;
   const aboneler = (await Promise.all(blobs.map(b => d.get(b.key, { type: 'json' })))).filter(Boolean);
   const canli = await d.get('canli', { type: 'json' }) || {};
   if (saat >= 8 && saat < 23) {

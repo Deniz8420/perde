@@ -4,7 +4,7 @@ const KISA = ['oca', 'şub', 'mar', 'nis', 'may', 'haz', 'tem', 'ağu', 'eyl', '
 const kck = s => s.toLocaleLowerCase('tr').replace(/i̇/g, 'i');
 const VARLIK = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ', rsquo: '’', lsquo: '‘', bull: '•', middot: '·', ccedil: 'ç', Ccedil: 'Ç', ouml: 'ö', Ouml: 'Ö', uuml: 'ü', Uuml: 'Ü' };
 export const coz = s => s.replace(/&#x([0-9a-f]+);/gi, (_, h) => String.fromCodePoint(parseInt(h, 16))).replace(/&#(\d+);/g, (_, n) => String.fromCodePoint(+n)).replace(/&([a-z]+);/gi, (m, n) => VARLIK[n] ?? m);
-export const satirlar = html => coz(html.replace(/<!--[\s\S]*?-->/g, '').replace(/<(script|style|svg|noscript|template)\b[\s\S]*?<\/\1>/gi, ' ').replace(/<[^>]+>/g, '\n')).split('\n').map(x => x.replace(/\s+/g, ' ').trim()).filter(Boolean);
+export const satirlar = html => coz(html.replace(/<a\b[^>]*href="\/tr-tr\/mekan\/[^"]*"[^>]*>([^<]*)<\/a>/g, '\n⌂$1\n').replace(/<!--[\s\S]*?-->/g, '').replace(/<(script|style|svg|noscript|template)\b[\s\S]*?<\/\1>/gi, ' ').replace(/<[^>]+>/g, '\n')).split('\n').map(x => x.replace(/\s+/g, ' ').trim()).filter(Boolean);
 const iki = n => String(n).padStart(2, '0');
 const para = s => { const m = s.match(/(\d{1,3}(?:\.\d{3})+|\d+)(?:,\d+)?\s*(?:₺|TL)/i); return m ? +m[1].replace(/\./g, '') : null; };
 // yıl yazmayan tarihlerde bugünden sonraki ilk uygun yıl
@@ -36,10 +36,16 @@ function biletinial(l, bugun) {
     if (!t) return;
     const d = l.slice(i, bas[n + 1]?.[0] ?? i + 40), m = kck(d.join(' ')), s = d.find(x => /^\d\d:\d\d$/.test(x));
     const f = d.findIndex(x => kck(x) === 'başlangıç fiyatı');
-    r.push({ t, s: s || null, ...durum(d, bugun), f: f >= 0 ? para(d.slice(f + 1, f + 4).join(' ') + ' ₺') : null, yer: m });
+    const c = d.slice(2, 8).find(x => /^(İstanbul( Avrupa| Anadolu)?|Kocaeli|Yalova)$/.test(x)), mek = d.find(x => x[0] === '⌂'), org = d.find(x => x.startsWith('Organizasyon:'));
+    r.push({ t, s: s || null, ...durum(d, bugun), f: f >= 0 ? para(d.slice(f + 1, f + 4).join(' ') + ' ₺') : null, yer: m, ...(c ? { sehir: c.split(' ')[0], ...(c.includes(' ') ? { yaka: c.split(' ')[1] } : {}) } : {}), ...(mek ? { mekan: mek.slice(1).trim() } : {}), ...(org ? { org: org.slice(13).trim() } : {}) });
   });
   return r;
 }
+// Biletinial etkinlik sayfasının adı ve türleri
+export const baslik = html => ({
+  ad: coz((/<h1[^>]*>([\s\S]*?)<\/h1>/.exec(html)?.[1] || '').replace(/<[^>]+>/g, ' ')).replace(/\s+/g, ' ').trim(),
+  kat: [...html.matchAll(/class="yds_genres_link"[^>]*>([^<]+)</g)].map(m => coz(m[1]).trim())
+});
 
 // "23 Aralık Çarşamba, 20:00"
 function tarihSatirli(l, bugun) {
@@ -84,7 +90,7 @@ const SEHIR = { 'İstanbul': /istanbul/, 'Kocaeli': /kocaeli|izmit|gebze|darıca
 /* Etkinliğin o günkü gösterimlerini seçer. Emin değilse null döner. */
 export function esle(e, g, h) {
   let l = g.filter(x => x.t === e.tarih);
-  if (h === 'biletinial.com') l = l.filter(x => SEHIR[e.sehir]?.test(x.yer));
+  if (h === 'biletinial.com') l = l.filter(x => x.sehir ? x.sehir === e.sehir : SEHIR[e.sehir]?.test(x.yer || ''));
   if (!l.length) return null;
   const bil = e.seans?.map(x => x.s) || (e.saat ? [e.saat] : []);
   if (bil.length && l.some(x => bil.includes(x.s))) l = l.filter(x => bil.includes(x.s));
@@ -100,4 +106,12 @@ export function esle(e, g, h) {
   const var_ = z.some(x => x.d === 'var');
   if (!var_ && z.some(x => !x.d)) return null;
   return { durum: var_ ? 'satista' : z.some(x => x.d === 'yakinda') ? 'yakinda' : 'tukendi', seans: z };
+}
+
+/* Aynı etkinliğin birden çok sitedeki sonucunu tek sonuca indirir. */
+export function birlestir(l) {
+  if (!l.length) return null;
+  const f = l.flatMap(x => x.seans).filter(x => x.d === 'var' && x.f).map(x => x.f);
+  const satis = l.flatMap(x => x.seans).map(x => x.satis).filter(Boolean).sort()[0];
+  return { durum: ['satista', 'yakinda', 'tukendi'].find(d => l.some(x => x.durum === d)), ...(satis ? { satis } : {}), fiyat: f.length ? Math.min(...f) : null, siteler: l };
 }
