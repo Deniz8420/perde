@@ -6,6 +6,11 @@ const L = ['tiyatro/istanbul', 'tiyatro/kocaeli', 'tiyatro/yalova', 'muzik/istan
 export default async req => {
   if (process.env.CONTEXT === 'production') return new Response('', { status: 404 });
   const q = new URL(req.url).searchParams, n = +q.get('n');
+  if (q.has('y')) {
+    const y = q.get('y'); if (!/^\/[\w\-\/.?=&]*$/.test(y) || /kino|weblogin/i.test(y)) return new Response('', { status: 400 });
+    const r = await fetch('https://biletinial.com' + y, { headers: { 'user-agent': 'PerdeBot/1.0 (+https://deniz8420.github.io/perde/)' } }), h = await r.text(), re = new RegExp(q.get('re') || 'x^', 'gi'), g = +q.get('g') || 150;
+    return Response.json({ d: r.status, boy: h.length, bas: h.slice(0, +q.get('bas') || 0), bul: [...h.matchAll(re)].slice(0, +q.get('k') || 12).map(m => h.slice(Math.max(0, m.index - g), m.index + g)), say: [...h.matchAll(re)].length });
+  }
   if (q.has('n')) {
     const h = await sayfaAl('https://biletinial.com/tr-tr/' + L[n]);
     const i = h.indexOf(q.get('ara') || '<h1');
