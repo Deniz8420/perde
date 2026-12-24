@@ -37,7 +37,7 @@ function biletinial(l, bugun) {
     const d = l.slice(i, bas[n + 1]?.[0] ?? i + 40), m = kck(d.join(' ')), s = d.find(x => /^\d\d:\d\d$/.test(x));
     const f = d.findIndex(x => kck(x) === 'başlangıç fiyatı');
     const c = d.slice(2, 8).find(x => /^(İstanbul( Avrupa| Anadolu)?|Kocaeli|Yalova)$/.test(x)), mek = d.find(x => x[0] === '⌂'), org = d.find(x => x.startsWith('Organizasyon:'));
-    r.push({ t, s: s || null, ...durum(d, bugun), f: f >= 0 ? para(d.slice(f + 1, f + 4).join(' ') + ' ₺') : null, yer: m, ...(c ? { sehir: c.split(' ')[0] } : {}), ...(mek ? { mekan: mek.slice(1).trim() } : {}), ...(org ? { org: org.slice(13).trim() } : {}) });
+    r.push({ t, s: s || null, ...durum(d, bugun), f: f >= 0 ? para(d.slice(f + 1, f + 4).join(' ') + ' ₺') : null, yer: m, ...(c ? { sehir: c.split(' ')[0], ...(c.includes(' ') ? { yaka: c.split(' ')[1] } : {}) } : {}), ...(mek ? { mekan: mek.slice(1).trim() } : {}), ...(org ? { org: org.slice(13).trim() } : {}) });
   });
   return r;
 }

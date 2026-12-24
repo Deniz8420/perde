@@ -11,8 +11,8 @@ export async function tur(sure = 19000) {
   const d = depo(), simdi = Date.now(), bugun = istanbul(simdi).gun, son = simdi + sure;
   const [ham, eski] = await Promise.all([etkinlikler(), d.get('tara', { type: 'json' })]), T = eski || bos(simdi);
   const n = { liste: 0, sayfa: 0, yeni: 0, hata: 0 };
-  // siteyi yormamak için aynı anda en çok beş istek
-  const yuru = async (l, f) => { let i = 0; await Promise.all(Array.from({ length: 5 }, async () => { while (i < l.length && Date.now() < son) { const u = l[i++]; try { await f(u); } catch (h) { n.hata++; if (T.s[u] || !l.liste) okunamadi(T, u, simdi); console.warn(u.replace(KOK, ''), h?.message); } } })); };
+  // siteyi yormamak için aynı anda en çok üç istek
+  const yuru = async (l, f) => { let i = 0; await Promise.all(Array.from({ length: 3 }, async () => { while (i < l.length && Date.now() < son) { const u = l[i++]; try { await f(u); } catch (h) { n.hata++; if (T.s[u] || !l.liste) okunamadi(T, u, simdi); console.warn(u.replace(KOK, ''), h?.message); } } })); };
   const liste = listeSirasi(T, simdi); liste.liste = true;
   await yuru(liste, async u => {
     const h = await sayfaAl(KOK + u); n.liste++;

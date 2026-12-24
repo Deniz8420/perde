@@ -83,11 +83,12 @@ const adDuzelt = s => {
   if (a.length > 5 && a === a.toLocaleUpperCase('tr') && /[A-ZÇĞİÖŞÜ]{4}/.test(a)) a = a.toLocaleLowerCase('tr').replace(/(^|[\s\-(“"/])(\p{L})/gu, (m, b, h) => b + h.toLocaleUpperCase('tr'));
   return a.slice(0, 120);
 };
-function kurum(u, x) {
+function kurum(u, x, bilinen) {
+  const b = bilinen.get(u + '|' + x.sehir); if (b) return b;
   const o = norm(x.org || ''), s = u.split('/').pop();
   if (x.sehir === 'İstanbul') {
     if (/opera-bale\//.test(u) && /idob|istanbul-dob/.test(s)) return 'İstanbul Devlet Opera ve Balesi';
-    if (/istanbul devlet tiyatro/.test(o) || /-dt$/.test(s) && /devlet tiyatro/.test(o)) return 'İstanbul Devlet Tiyatrosu';
+    if (/istanbul devlet tiyatro/.test(o) || /-istanbul-dt$/.test(s)) return 'İstanbul Devlet Tiyatrosu';
     if (/-ibb$/.test(s) || /(ibb|istanbul buyuksehir).*sehir tiyatro/.test(o)) return 'İBB Şehir Tiyatroları';
   }
   if (x.sehir === 'Kocaeli' && (/kocaeli-(bb|sehir-tiyatro|buyuksehir)/.test(s) || /kocaeli.*sehir tiyatro/.test(o))) return 'Kocaeli Şehir Tiyatroları';
@@ -120,7 +121,7 @@ export function derle(ham, T, simdi) {
     const f = {}; for (const x of r) { const y = x.seans.filter(s => s.d === 'var' && s.f).map(s => s.f); if (y.length) f[x.site] = Math.min(...y); }
     d[e.id] = { d: z.durum, ts, ...(Object.keys(f).length ? { f } : {}), ...(z.satis ? { st: z.satis } : {}), ...(sn.size ? { s: [...sn].sort((a, b) => a[0].localeCompare(b[0])).map(([s, x]) => x === 'var' ? s : s + '-') } : {}), ...(!e.mekan && mekan ? { m: mekan } : {}) };
   }
-  const idler = new Set(ham.map(e => e.id)), yol = new Map(), eklenen = new Set();
+  const idler = new Set(ham.map(e => e.id)), yol = new Map(), eklenen = new Set(), bilinen = new Map(ham.filter(e => e.kurum).flatMap(e => (e.satis || []).map(s => [temizUrl(s.url || '') + '|' + e.sehir, e.kurum])));
   for (const [u, p] of Object.entries(T.s)) {
     if (!p.ad || !taze(p) || site(u) !== 'biletinial.com' || (p.kat || []).some(k => ATLA.test(k))) continue;
     const ad = adDuzelt(p.ad), a = sade(p.ad), t = tur(u, p), grup = new Map();
@@ -132,9 +133,9 @@ export function derle(ham, T, simdi) {
       eklenen.add(ek_);
       let id = `${kisalt(ad)}-${x.t}-${kisalt(x.sehir)}`.slice(0, 180); while (idler.has(id)) id += '-2'; idler.add(id);
       const sn = new Map(); for (const y of l) if (y.s && (!sn.has(y.s) || y.d === 'var')) sn.set(y.s, y);
-      const v = l.filter(y => y.d === 'var'), f = v.map(y => y.f).filter(Boolean), st = l.map(y => y.satis).filter(Boolean).sort()[0], s = [...sn.keys()].sort(), e = Math.min(...l.map(y => y.e || simdi / 1000)), ku = kurum(u, x);
+      const v = l.filter(y => y.d === 'var'), f = v.map(y => y.f).filter(Boolean), st = l.map(y => y.satis).filter(Boolean).sort()[0], s = [...sn.keys()].sort(), e = Math.min(...l.map(y => y.e || simdi / 1000)), ku = kurum(u, x, bilinen);
       ek.push({
-        id, ad, tur: t, sehir: x.sehir, mekan: x.mekan || '', tarih: x.t, ...(s.length ? { saat: s[0] } : {}), ...(s.length > 1 ? { seans: s.map(q => ({ s: q, ...(sn.get(q).d === 'tukendi' ? { t: true } : {}) })) } : {}),
+        id, ad, tur: t, sehir: x.sehir, ...(x.yaka ? { yaka: x.yaka } : {}), mekan: x.mekan || '', tarih: x.t, ...(s.length ? { saat: s[0] } : {}), ...(s.length > 1 ? { seans: s.map(q => ({ s: q, ...(sn.get(q).d === 'tukendi' ? { t: true } : {}) })) } : {}),
         durum: v.length ? 'satista' : l.some(y => y.d === 'yakinda') ? 'yakinda' : 'tukendi', ...(st && !v.length ? { satisTarihi: st } : {}),
         satis: [{ site: 'Biletinial', url: u, ...(f.length ? { fiyat: Math.min(...f) } : {}) }], ...(ku ? { kurum: ku } : {}), ...((p.kat || []).some(k => /çocuk|kukla/i.test(k)) ? { cocuk: true } : {}),
         eklenme: new Date(e * 1000).toISOString(), ...(e * 1000 - T.bas < 48 * SAAT ? { ilk: true } : {})

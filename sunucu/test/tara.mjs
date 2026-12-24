@@ -22,18 +22,19 @@ test('listede olmayanı ekler, olanı günceller', () => {
   const T = bos(simdi); oku(T, U, SH);
   let r = derle([H()], T, simdi); assert.equal(r.ek.length, 2);
   assert.deepEqual(r.ek[0], { id: 'sherlock-holmes-baskervillelerin-kopegi-2026-12-24-kocaeli', ad: "Sherlock Holmes Baskerville'lerin Köpeği", tur: 'tiyatro', sehir: 'Kocaeli', mekan: 'Fikir Sanat Tiyatrosu', tarih: '2026-12-24', saat: '20:00', durum: 'satista', satis: [{ site: 'Biletinial', url: U, fiyat: 672 }], eklenme: new Date(simdi).toISOString(), ilk: true });
-  assert.deepEqual(r.ek[1].seans, [{ s: '15:00', t: true }, { s: '20:00' }]); assert.equal(r.ek[1].durum, 'satista');
+  assert.deepEqual(r.ek[1].seans, [{ s: '15:00', t: true }, { s: '20:00' }]); assert.equal(r.ek[1].durum, 'satista'); assert.equal(r.ek[1].yaka, 'Anadolu');
   // aynı bilet sayfası ya da aynı ad varsa ikinci kez eklenmez; saat ve mekân tamamlanır
   r = derle([H({ satis: [{ site: 'Biletinial', url: U + '?a=1', fiyat: 100 }], durum: 'tukendi' })], T, simdi); assert.equal(r.ek.length, 1);
   assert.deepEqual(r.hepsi[0], { ...H(), satis: [{ site: 'Biletinial', url: U + '?a=1', fiyat: 672 }], durum: 'satista', saat: '20:00', mekan: 'Fikir Sanat Tiyatrosu' });
   assert.equal(derle([H({ ad: 'SHERLOCK HOLMES: Baskerville’lerin Köpeği', satis: [] })], T, simdi).ek.length, 1);
   assert.equal(derle([H({ ad: 'Sherlock', satis: [] })], T, simdi).ek.length, 2); // yeterince benzemiyor
+  assert.equal(derle([H({ tarih: '2026-12-25', kurum: 'K Tiyatrosu', satis: [{ site: 'Biletinial', url: U }] })], T, simdi).ek[0].kurum, 'K Tiyatrosu');
   // eski bilgi kullanılmaz
   assert.equal(derle([H()], T, simdi + 73 * 36e5).ek.length, 0);
 });
 test('tür, kurum, atölye, büyük harf', () => {
   const T = bos(simdi), s = (u, ad, kat, org) => oku(T, KOK + u, sayfa(ad, kat, '<h3>Ocak 2027</h3>' + seans('OCA', 9, 'İstanbul Avrupa', 'Cumartesi 2027', '20:30', 'S', yer('50'), org)));
-  s('tiyatro/a-1', 'KOMİK GECE', ['Stand up']); s('tiyatro/b-dt', 'Park', ['Dram'], 'İstanbul Devlet Tiyatrosu'); s('muzik/c-1', 'Mum Yapımı', ['Atölye']); s('muzik/d-1', 'Duman', ['Rock']); s('opera-bale/e-idob-akm', 'Faust', ['Opera'], 'Devlet Opera ve Balesi'); s('tiyatro/f-1', 'Kırmızı Balon Tiyatro Oyunu', ['Çocuk Oyunu']);
+  s('tiyatro/a-1', 'KOMİK GECE', ['Stand up']); s('tiyatro/b-istanbul-dt', 'Park', ['Dram'], 'İstanbul Devlet Tiyatrosu'); s('muzik/c-1', 'Mum Yapımı', ['Atölye']); s('muzik/d-1', 'Duman', ['Rock']); s('opera-bale/e-idob-akm', 'Faust', ['Opera'], 'Devlet Opera ve Balesi'); s('tiyatro/f-1', 'Kırmızı Balon Tiyatro Oyunu', ['Çocuk Oyunu']);
   const r = derle([H()], T, simdi).ek; assert.deepEqual(r.map(e => [e.ad, e.tur, e.kurum, e.cocuk]), [['Komik Gece', 'standup', undefined, undefined], ['Park', 'tiyatro', 'İstanbul Devlet Tiyatrosu', undefined], ['Duman', 'konser', undefined, undefined], ['Faust', 'tiyatro', 'İstanbul Devlet Opera ve Balesi', undefined], ['Kırmızı Balon', 'tiyatro', undefined, true]]);
 });
 test('satış açılınca haber', () => {
@@ -69,7 +70,7 @@ test('uçtan uca: tarama ve api', async () => {
   });
   const { tur } = await import('../functions/tara.mjs'), { default: durum } = await import('../functions/durum.mjs');
   assert.deepEqual(await (await durum(new Request('https://x/api/durum'))).json(), { ts: 0, d: {}, ek: [], haber: [] });
-  let n = await tur(); assert.equal(n.liste, 8); n = await tur(); assert.ok(encok <= 5); assert.equal(n.hata + M.get('tara').s[KOK + 'tiyatro/bozuk'].h, n.hata + 1);
+  let n = await tur(); assert.equal(n.liste, 8); n = await tur(); assert.ok(encok <= 3); assert.equal(n.hata + M.get('tara').s[KOK + 'tiyatro/bozuk'].h, n.hata + 1);
   const r = await (await durum(new Request('https://x/api/durum'))).json(); assert.equal(r.ek.length, 2); assert.equal(r.ts, simdi); assert.equal(say[U], 1);
 });
 test('uygula: seans tükenmesi', () => {
