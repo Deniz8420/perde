@@ -29,6 +29,7 @@ test('listede olmayanı ekler, olanı günceller', () => {
   assert.equal(derle([H({ ad: 'SHERLOCK HOLMES: Baskerville’lerin Köpeği', satis: [] })], T, simdi).ek.length, 1);
   assert.equal(derle([H({ ad: 'Sherlock', satis: [] })], T, simdi).ek.length, 2); // yeterince benzemiyor
   assert.equal(derle([H({ tarih: '2026-12-25', kurum: 'K Tiyatrosu', satis: [{ site: 'Biletinial', url: U }] })], T, simdi).ek[0].kurum, 'K Tiyatrosu');
+  for (const m of ['K Tiyatrosu', 'Salon için bilet sayfasına bak', 'Belli Sahne']) assert.equal(derle([H({ kurum: 'K Tiyatrosu', mekan: m, satis: [{ site: 'Biletinial', url: U }] })], T, simdi).hepsi[0].mekan, m[0] === 'B' ? m : 'Fikir Sanat Tiyatrosu');
   // eski bilgi kullanılmaz
   assert.equal(derle([H()], T, simdi + 73 * 36e5).ek.length, 0);
 });

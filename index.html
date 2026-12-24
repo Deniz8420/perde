@@ -597,7 +597,7 @@ const duzE=e=>{if(!Array.isArray(e.satis))e.satis=[];e.mekan=e.mekan||e.kurum||'
 /* sunucunun gün boyu yaptığı tarama: dur={ts,d:{id:güncel durum},ek:[yeni etkinlikler],haber} */
 let dur=null,ham=[],hamH=[];const taze=new Map();
 function uygula(e,c){
- const z={...e,durum:c.d};if(c.st&&c.d==='yakinda')z.satisTarihi=c.st;if(c.m&&(!e.mekan||e.mekan===e.kurum))z.mekan=c.m;
+ const z={...e,durum:c.d};if(c.st&&c.d==='yakinda')z.satisTarihi=c.st;if(c.m&&(!e.mekan||e.mekan===e.kurum||/bak$/.test(e.mekan)))z.mekan=c.m;
  if(c.s?.length){const s=c.s.map(x=>({s:x.slice(0,5),...(x.endsWith('-')?{t:true}:{})}));
   if(!e.saat&&!e.seans){z.saat=s[0].s;if(s.length>1)z.seans=s}
   else if(e.seans)z.seans=e.seans.map(q=>{const v=s.find(y=>y.s===q.s);if(!v)return q;const{t,...k}=q;return v.t?{...k,t:true}:k})}

@@ -100,6 +100,7 @@ const tur = (u, p) => {
 };
 const DUR = { var: 'satista', yakinda: 'yakinda', tukendi: 'tukendi' };
 
+const yersiz = e => !e.mekan || e.mekan === e.kurum || /bilet sayfasına bak$/.test(e.mekan);
 /* Elle tutulan liste ile taramayı birleştirir.
    d: listedeki etkinliklerin güncel durumu, ek: listede olmayan yeni etkinlikler */
 export function derle(ham, T, simdi) {
@@ -119,7 +120,7 @@ export function derle(ham, T, simdi) {
     const z = birlestir(r); if (!z) continue;
     const sn = new Map(); for (const x of r) for (const s of x.seans) if (s.s && (!sn.has(s.s) || s.d === 'var')) sn.set(s.s, s.d);
     const f = {}; for (const x of r) { const y = x.seans.filter(s => s.d === 'var' && s.f).map(s => s.f); if (y.length) f[x.site] = Math.min(...y); }
-    d[e.id] = { d: z.durum, ts, ...(Object.keys(f).length ? { f } : {}), ...(z.satis ? { st: z.satis } : {}), ...(sn.size ? { s: [...sn].sort((a, b) => a[0].localeCompare(b[0])).map(([s, x]) => x === 'var' ? s : s + '-') } : {}), ...(!e.mekan && mekan ? { m: mekan } : {}) };
+    d[e.id] = { d: z.durum, ts, ...(Object.keys(f).length ? { f } : {}), ...(z.satis ? { st: z.satis } : {}), ...(sn.size ? { s: [...sn].sort((a, b) => a[0].localeCompare(b[0])).map(([s, x]) => x === 'var' ? s : s + '-') } : {}), ...(yersiz(e) && mekan ? { m: mekan } : {}) };
   }
   const idler = new Set(ham.map(e => e.id)), yol = new Map(), eklenen = new Set(), bilinen = new Map(ham.filter(e => e.kurum).flatMap(e => (e.satis || []).map(s => [temizUrl(s.url || '') + '|' + e.sehir, e.kurum])));
   for (const [u, p] of Object.entries(T.s)) {
@@ -155,7 +156,7 @@ export function derle(ham, T, simdi) {
 export function uygula(e, c) {
   const z = { ...e, durum: c.d };
   if (c.st && c.d === 'yakinda') z.satisTarihi = c.st;
-  if (c.m && !e.mekan) z.mekan = c.m;
+  if (c.m && yersiz(e)) z.mekan = c.m;
   if (c.s?.length) {
     const s = c.s.map(x => ({ s: x.slice(0, 5), ...(x.endsWith('-') ? { t: true } : {}) }));
     if (!e.saat && !e.seans) { z.saat = s[0].s; if (s.length > 1) z.seans = s; }
