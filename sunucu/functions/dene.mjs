@@ -1,34 +1,14 @@
-// geçici: yalnız önizlemede liste sayfalarının yapısına bakmak için
-import { sayfaAl } from './bak.mjs';
-import { satirlar } from './sayfa.mjs';
+// geçici: yalnız önizlemede ilk taramayı doldurmak ve sonucu görmek için
+import { tur } from './tara.mjs';
+import { depo } from './ortak.mjs';
+import { etkinlikler } from './bak.mjs';
+import { derle } from './tarama.mjs';
 export const config = { path: '/api/dene' };
-const L = ['tiyatro/istanbul', 'tiyatro/kocaeli', 'tiyatro/yalova', 'muzik/istanbul', 'muzik/kocaeli', 'muzik/yalova', 'opera-bale/istanbul', 'opera-bale/kocaeli', 'etkinlikleri/stand-up', 'etkinlikleri/stand-up/istanbul', 'etkinlik/istanbul', 'etkinlik/kocaeli', 'tiyatro/sherlock-holmes-'];
 export default async req => {
   if (process.env.CONTEXT === 'production') return new Response('', { status: 404 });
-  const q = new URL(req.url).searchParams, n = +q.get('n');
-  if (q.has('kat')) {
-    const kok = 'https://biletinial.com/tr-tr/', tur = q.get('kat') === 'muzik' ? 'muzik' : 'tiyatro', al = h => [...h.matchAll(/href="\/tr-tr\/(tiyatro|muzik|opera-bale)\/([^"?#\/]+)"/g)].map(m => m[1] + '/' + m[2]);
-    const ana = await sayfaAl(kok + tur + '/istanbul'), ids = [...new Map([...ana.matchAll(/data-ids="([\d,]+)"[^>]*>([^<]+)</g)].map(m => [m[1], m[2].trim()]))];
-    const tum = new Set(al(ana)), r = [['ana', tum.size]], L2 = [[tur + '/istanbul-avrupa'], [tur + '/istanbul-anadolu'], ...ids.map(([i, a]) => [tur + '/istanbul?category=' + i, a])];
-    while (L2.length) { const p = L2.splice(0, 4); const z = await Promise.all(p.map(([u]) => sayfaAl(kok + u).catch(() => ''))); z.forEach((h, i) => { const s = new Set(al(h)), o = tum.size; for (const x of s) tum.add(x); r.push([p[i].join(' '), s.size, tum.size - o]); }); }
-    return Response.json({ r, tum: tum.size });
-  }
-  if (q.has('y')) {
-    const y = q.get('y'); if (!/^\/[\w\-\/.?=&]*$/.test(y) || /kino|weblogin/i.test(y)) return new Response('', { status: 400 });
-    const r = await fetch((q.has('cdn') ? 'https://cdn.biletinial.com' : 'https://biletinial.com') + y, { headers: { 'user-agent': 'PerdeBot/1.0 (+https://deniz8420.github.io/perde/)' } }), h = await r.text(), re = new RegExp(q.get('re') || 'x^', 'gi'), g = +q.get('g') || 150;
-    return Response.json({ d: r.status, boy: h.length, bas: h.slice(0, +q.get('bas') || 0), bul: [...h.matchAll(re)].slice(0, +q.get('k') || 12).map(m => h.slice(Math.max(0, m.index - g), m.index + g)), say: [...h.matchAll(re)].length });
-  }
-  if (q.has('n')) {
-    const h = await sayfaAl('https://biletinial.com/tr-tr/' + L[n]);
-    const i = h.indexOf(q.get('ara') || '<h1');
-    return Response.json({ url: L[n], boy: h.length, satir: satirlar(h).slice(+q.get('b') || 0, (+q.get('b') || 0) + 90), parca: h.slice(Math.max(0, i - 200), i + 3500) });
-  }
-  const r = await Promise.all(L.map(async u => {
-    const t = Date.now();
-    try {
-      const h = await sayfaAl('https://biletinial.com/tr-tr/' + u), s = new Set([...h.matchAll(/href="\/tr-tr\/(tiyatro|muzik|opera-bale|etkinlik|etkinlikleri|festival|kids|senfoni)\/([^"?#\/]+)"/g)].map(m => m[1] + '/' + m[2]));
-      return { u, ms: Date.now() - t, boy: h.length, bag: s.size, sayfalama: [...new Set([...h.matchAll(/[?&](page|sayfa|p)=\d+/g)].map(m => m[0]))].slice(0, 5), h1: /<h1[^>]*>([\s\S]*?)<\/h1>/.exec(h)?.[1].replace(/<[^>]+>/g, '').trim(), ilk: [...s].slice(0, 6) };
-    } catch (e) { return { u, hata: e.message }; }
-  }));
-  return Response.json(r);
+  const q = new URL(req.url).searchParams;
+  if (q.has('tara')) return Response.json(await tur(+q.get('tara') || 19000));
+  const [ham, T] = await Promise.all([etkinlikler(), depo().get('tara', { type: 'json' })]), r = derle(ham, T, Date.now()), say = (l, f) => l.reduce((o, e) => { const k = f(e); o[k] = (o[k] || 0) + 1; return o; }, {});
+  const deg = ham.filter(e => r.d[e.id] && r.d[e.id].d !== e.durum).map(e => [e.id, e.durum, r.d[e.id].d]);
+  return Response.json({ ham: ham.length, d: Object.keys(r.d).length, ek: r.ek.length, sehir: say(r.ek, e => e.sehir + ' ' + e.tur), kurum: say(r.ek, e => e.kurum), durum: say(r.ek, e => e.durum), degisen: deg.length, deg: deg.slice(0, 25), saatsiz: r.ek.filter(e => !e.saat).length, mekansiz: r.ek.filter(e => !e.mekan).length, boy: JSON.stringify({ d: r.d, ek: r.ek }).length, blob: JSON.stringify(T).length, hatali: Object.entries(T.s).filter(([, p]) => p.h).map(([u, p]) => [u, p.h]).slice(0, 10), bos: Object.entries(T.s).filter(([, p]) => p.ad && !p.g.length).length, ornek: r.ek.filter((_, i) => i % Math.ceil(r.ek.length / (+q.get('k') || 30)) === 0).map(e => [e.id, e.ad, e.mekan, e.saat, e.durum, e.satis[0].fiyat, e.kurum].join(' · ')) });
 };

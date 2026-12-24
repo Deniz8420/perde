@@ -1,6 +1,7 @@
-import { SITELER, site, bakilir, esle } from './sayfa.mjs';
+import { SITELER, site, bakilir, esle, birlestir } from './sayfa.mjs';
 import { istanbul } from './mantik.mjs';
 import { SITE } from './ortak.mjs';
+import { derle } from './tarama.mjs';
 
 let liste = null, zaman = 0;
 export async function etkinlikler() {
@@ -31,8 +32,12 @@ export async function bak(e, alinan = new Map()) {
       return z && { site: x.site, ...z };
     } catch (h) { console.warn(site(x.url), h?.message); return null; }
   }));
-  const l = r.filter(Boolean); if (!l.length) return null;
-  const f = l.flatMap(x => x.seans).filter(x => x.d === 'var' && x.f).map(x => x.f);
-  const satis = l.flatMap(x => x.seans).map(x => x.satis).filter(Boolean).sort()[0];
-  return { durum: ['satista', 'yakinda', 'tukendi'].find(d => l.some(x => x.durum === d)), ...(satis ? { satis } : {}), fiyat: f.length ? Math.min(...f) : null, siteler: l, ts: Date.now() };
+  const z = birlestir(r.filter(Boolean));
+  return z && { ...z, ts: Date.now() };
+}
+
+// Elle tutulan liste ile sunucunun bulduklarının birleşimi
+export async function tumListe(d) {
+  const [ham, T] = await Promise.all([etkinlikler(), d.get('tara', { type: 'json' }).catch(() => null)]);
+  return T?.ts ? derle(ham, T, Date.now()).hepsi : ham;
 }
