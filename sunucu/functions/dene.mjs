@@ -6,6 +6,13 @@ const L = ['tiyatro/istanbul', 'tiyatro/kocaeli', 'tiyatro/yalova', 'muzik/istan
 export default async req => {
   if (process.env.CONTEXT === 'production') return new Response('', { status: 404 });
   const q = new URL(req.url).searchParams, n = +q.get('n');
+  if (q.has('kat')) {
+    const kok = 'https://biletinial.com/tr-tr/', tur = q.get('kat') === 'muzik' ? 'muzik' : 'tiyatro', al = h => [...h.matchAll(/href="\/tr-tr\/(tiyatro|muzik|opera-bale)\/([^"?#\/]+)"/g)].map(m => m[1] + '/' + m[2]);
+    const ana = await sayfaAl(kok + tur + '/istanbul'), ids = [...new Map([...ana.matchAll(/data-ids="([\d,]+)"[^>]*>([^<]+)</g)].map(m => [m[1], m[2].trim()]))];
+    const tum = new Set(al(ana)), r = [['ana', tum.size]], L2 = [[tur + '/istanbul-avrupa'], [tur + '/istanbul-anadolu'], ...ids.map(([i, a]) => [tur + '/istanbul?category=' + i, a])];
+    while (L2.length) { const p = L2.splice(0, 4); const z = await Promise.all(p.map(([u]) => sayfaAl(kok + u).catch(() => ''))); z.forEach((h, i) => { const s = new Set(al(h)), o = tum.size; for (const x of s) tum.add(x); r.push([p[i].join(' '), s.size, tum.size - o]); }); }
+    return Response.json({ r, tum: tum.size });
+  }
   if (q.has('y')) {
     const y = q.get('y'); if (!/^\/[\w\-\/.?=&]*$/.test(y) || /kino|weblogin/i.test(y)) return new Response('', { status: 400 });
     const r = await fetch((q.has('cdn') ? 'https://cdn.biletinial.com' : 'https://biletinial.com') + y, { headers: { 'user-agent': 'PerdeBot/1.0 (+https://deniz8420.github.io/perde/)' } }), h = await r.text(), re = new RegExp(q.get('re') || 'x^', 'gi'), g = +q.get('g') || 150;
